@@ -47,3 +47,8 @@ export const listBatchesForOperator = async (id: string) => batches.filter((b) =
 export const listPaymentsForBuyer = async (name: string) => paymentsForBuyer(name);
 export const listPayments = async () => payments;
 export const listOrders = async () => orders;
+
+export type OrderRow = import("@/types/domain").Order & { batch: Batch };
+const withBatch = (os: import("@/types/domain").Order[]): OrderRow[] => os.map((o) => ({ ...o, batch: batchById(o.batchId)! }));
+export const listOrderRowsForBuyer = async (id: string) => withBatch(ordersForBuyer(id));
+export const listOrderRowsForBatch = async (id: string) => withBatch(ordersForBatch(id));

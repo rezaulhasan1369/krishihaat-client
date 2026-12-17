@@ -15,7 +15,7 @@ interface Ctx { role: PreviewRole; setRole: (r: PreviewRole) => void; user: AppU
 const PreviewCtx = createContext<Ctx>({ role: "visitor", setRole: () => {}, user: null, preview: false });
 
 const userFor = (r: PreviewRole): AppUser | null =>
-  r === "buyer" ? previewUsers.buyer : r === "operator" ? previewUsers.operator : r === "operator-unverified" ? previewUsers.operatorUnverified : r === "admin" ? previewUsers.admin : null;
+  r === "buyer" ? previewUsers.buyer : r === "buyer-new" ? previewUsers.buyerNew : r === "operator" ? previewUsers.operator : r === "operator-unverified" ? previewUsers.operatorUnverified : r === "admin" ? previewUsers.admin : null;
 
 export function PreviewProvider({ children }: { children: ReactNode }) {
   const role = useSyncExternalStore(subscribe, PREVIEW_ENABLED ? read : () => "visitor" as PreviewRole, () => "visitor" as PreviewRole);

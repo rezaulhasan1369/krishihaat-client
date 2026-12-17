@@ -33,6 +33,7 @@ export const users: AppUser[] = [
   { id: "u-buyer2", name: "Imran Hossain", email: "imran@buyer.example", role: "user", phone: "01700-000102", district: "Chattogram", address: "Flat 4B, Agrabad C/A", joinedAt: joined(90) },
   { id: "u-buyer3", name: "Sadia Rahman", email: "sadia@buyer.example", role: "user", phone: "01700-000103", district: "Sylhet", address: "Zindabazar Lane 3", joinedAt: joined(60) },
   { id: "u-buyer4", name: "Rafiq Uddin", email: "rafiq@buyer.example", role: "user", phone: "01700-000104", district: "Khulna", address: "Sonadanga R/A, Block C", joinedAt: joined(35) },
+  { id: "u-buyer5", name: "Nadia Sultana", email: "nadia@buyer.example", role: "user", phone: "01700-000105", district: "Rajshahi", address: "Shaheb Bazar, Ward 7", joinedAt: joined(2) },
   { id: "u-op1", name: "Abdul Karim", email: "karim@farm.example", role: "operator", phone: "01700-000201", district: "Rajshahi", address: "Godagari Upazila", farmName: "Padma Orchard Collective", verified: true, joinedAt: joined(300) },
   { id: "u-op2", name: "Rokeya Begum", email: "rokeya@farm.example", role: "operator", phone: "01700-000202", district: "Dinajpur", address: "Birampur Upazila", farmName: "Teesta Valley Growers", verified: true, joinedAt: joined(250) },
   { id: "u-op3", name: "Shafiqul Islam", email: "shafiq@farm.example", role: "operator", phone: "01700-000203", district: "Satkhira", address: "Shyamnagar", farmName: "Sundari Honey Collectors", verified: true, joinedAt: joined(210) },
@@ -43,6 +44,7 @@ export const users: AppUser[] = [
 export const userById = (id: string) => users.find((u) => u.id === id)!;
 export const previewUsers = {
   buyer: userById("u-buyer"),
+  buyerNew: userById("u-buyer5"),
   operator: userById("u-op1"),
   operatorUnverified: userById("u-op5"),
   admin: userById("u-admin"),
