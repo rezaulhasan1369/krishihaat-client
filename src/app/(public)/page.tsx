@@ -1,3 +1,5 @@
+export const revalidate = 3600;
+
 import { AiIntro } from "@/features/home/AiIntro";
 import { CropCategories } from "@/features/home/CropCategories";
 import { DirectFromFarmers } from "@/features/home/DirectFromFarmers";
