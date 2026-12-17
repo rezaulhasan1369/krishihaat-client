@@ -52,7 +52,7 @@ export function BuyerOverview() {
               <StatCard label="Total Spent" value={formatBDT(spent)} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
             </div>
             <section aria-labelledby="recent-h">
-              <div className="mb-3 flex items-center justify-between"><h2 id="recent-h" className="text-h3">Recent orders</h2><div className="flex gap-2"><Link href="/dashboard/user/orders" className={buttonStyles("ghost", "sm")}>My Orders</Link><Link href="/dashboard/user/payments" className={buttonStyles("ghost", "sm")}>Payment History</Link></div></div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="recent-h" className="text-h3">Recent orders</h2><div className="flex gap-2"><Link href="/dashboard/user/orders" className={buttonStyles("ghost", "sm")}>My Orders</Link><Link href="/dashboard/user/payments" className={buttonStyles("ghost", "sm")}>Payment History</Link></div></div>
               <DataTable caption="Recent orders" columns={orderColumns} rows={[...rows].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt)).slice(0, 4)} rowKey={(o) => o.id} empty={noOrders} />
             </section>
           </div>

@@ -65,7 +65,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   if (!user) {
     return (
       <main className="grid min-h-[70dvh] place-items-center px-4">
-        <EmptyState className="max-w-lg" title="Sign in to view your dashboard" description={isPreview ? "Use the “View as” selector in the preview bar to open a Buyer, Operator or Admin dashboard with synthetic data." : "Authentication is not connected yet, so dashboards are unavailable in this deployment."}
+        <EmptyState as="h1" className="max-w-lg" title="Sign in to view your dashboard" description={isPreview ? "Use the “View as” selector in the preview bar to open a Buyer, Operator or Admin dashboard with synthetic data." : "Authentication is not connected yet, so dashboards are unavailable in this deployment."}
           action={<div className="flex flex-wrap justify-center gap-3"><Link href="/login" className={buttonStyles("primary")}>Login</Link><Link href="/" className={buttonStyles("secondary")}>Back to home</Link></div>} />
       </main>
     );
@@ -74,7 +74,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   if (need && need !== user.role) {
     return (
       <main className="grid min-h-[70dvh] place-items-center px-4">
-        <EmptyState className="max-w-lg" title="Access restricted" description={`This area is for ${roleLabel[need as Role]} accounts. You are signed in as ${roleLabel[user.role]}.`}
+        <EmptyState as="h1" className="max-w-lg" title="Access restricted" description={`This area is for ${roleLabel[need as Role]} accounts. You are signed in as ${roleLabel[user.role]}.`}
           action={<Link href={dashboardHome[user.role]} className={buttonStyles("primary")}>Go to my dashboard</Link>} />
       </main>
     );
@@ -125,7 +125,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             <Logo className="sm:hidden" />
           </div>
           <div className="flex items-center gap-3">
-            <Link href="/" className={cn(buttonStyles("ghost", "sm"), "hidden md:inline-flex")}><Globe className="h-4 w-4" aria-hidden />Home</Link>
+            <span className="hidden md:block"><Link href="/" className={buttonStyles("ghost", "sm")}><Globe className="h-4 w-4" aria-hidden />Home</Link></span>
             <div className="flex items-center gap-2.5">
               <Avatar name={user.name} photo={user.photo} />
               <div className="hidden leading-tight sm:block"><p className="max-w-40 truncate text-sm font-bold">{user.name}</p><Badge tone="amber" className="mt-0.5">{roleLabel[user.role]}</Badge></div>

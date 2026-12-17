@@ -36,14 +36,14 @@ export default async function BatchDetails({ params }: { params: Params }) {
         <Link href="/batches" className="hover:text-forest hover:underline">Harvest Batches</Link><ChevronRight className="h-3.5 w-3.5" aria-hidden /><span className="truncate text-ink" aria-current="page">{batch.title}</span>
       </nav>
       <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:gap-12">
-        <div>
+        <div className="min-w-0">
           <div className="relative aspect-[16/10] overflow-hidden rounded-[1.5rem] bg-sage-soft shadow-card">
             <Image src={batch.image} alt={`${batch.cropName} from ${batch.farmName}`} fill priority sizes="(min-width:1024px) 55vw, 100vw" className="object-cover" />
           </div>
           <div className="mt-6 flex flex-wrap items-center gap-2"><Badge tone="neutral">{batch.category}</Badge><StatusBadge meta={batchStatusMeta[status]} /><span className="text-eyebrow text-amber-ink">{batch.cropName}</span></div>
           <h1 className="text-h1 mt-3 text-forest-deep">{batch.title}</h1>
           <p className="mt-4 max-w-2xl leading-relaxed text-muted">{batch.description}</p>
-          <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <dl className="mt-8 grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3">
             {facts.map(({ icon: Icon, label, value }) => (
               <div key={label} className="rounded-xl border border-line bg-white p-4"><dt className="text-table-label flex items-center gap-1.5"><Icon className="h-3.5 w-3.5" aria-hidden />{label}</dt><dd className="mt-1.5 font-bold text-forest-deep">{value}</dd></div>
             ))}
@@ -61,7 +61,7 @@ export default async function BatchDetails({ params }: { params: Params }) {
             </div>
           </section>
         </div>
-        <div><OrderPanel batch={batch} /></div>
+        <div className="min-w-0"><OrderPanel batch={batch} /></div>
       </div>
     </div>
   );
