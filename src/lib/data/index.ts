@@ -21,8 +21,10 @@ export async function listBatches(query: BatchQuery = {}): Promise<Paged<Batch>>
   if (needle) items = items.filter((b) => [b.title, b.cropName, b.district, b.farmName].some((s) => s.toLowerCase().includes(needle)));
   if (category) items = items.filter((b) => b.category === category);
   if (district) items = items.filter((b) => b.district === district);
+  // Open batches first so sold-out / closed lots never crowd the top of the list.
+  const rank = (b: Batch) => (deriveBatchStatus(b) === "open" ? 0 : 1);
   items = [...items].sort((a, b) =>
-    sort === "price-asc" ? a.pricePerKg - b.pricePerKg : sort === "price-desc" ? b.pricePerKg - a.pricePerKg : +new Date(a.harvestDate) - +new Date(b.harvestDate));
+    rank(a) - rank(b) || (sort === "price-asc" ? a.pricePerKg - b.pricePerKg : sort === "price-desc" ? b.pricePerKg - a.pricePerKg : +new Date(a.harvestDate) - +new Date(b.harvestDate)));
   const total = items.length;
   const pageCount = Math.max(1, Math.ceil(total / perPage));
   const page = Math.min(Math.max(1, query.page ?? 1), pageCount);

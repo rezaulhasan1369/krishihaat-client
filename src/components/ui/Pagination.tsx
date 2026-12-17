@@ -15,7 +15,7 @@ interface Props { page: number; pageCount: number; buildHref: (page: number) => 
 
 export function Pagination({ page, pageCount, buildHref }: Props) {
   if (pageCount <= 1) return null;
-  const item = "grid h-11 min-w-11 place-items-center rounded-full px-3 text-sm font-semibold transition-colors";
+  const item = "inline-flex h-11 min-w-11 items-center justify-center rounded-full px-3 text-sm font-semibold transition-colors";
   const nav = (dir: -1 | 1, label: string) => {
     const target = page + dir;
     const disabled = target < 1 || target > pageCount;
