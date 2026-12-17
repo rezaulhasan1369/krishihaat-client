@@ -1,0 +1,50 @@
+"use client";
+
+import { Search, X } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { toolbarControl } from "@/components/ui/Field";
+import { CATEGORIES } from "@/lib/categories";
+
+/** URL-driven filters: every change rewrites the query string and resets `page`. */
+export function FilterBar({ districts }: { districts: string[] }) {
+  const sp = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [q, setQ] = useState(sp.get("q") ?? "");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const push = (patch: Record<string, string>) => {
+    const p = new URLSearchParams(sp.toString());
+    Object.entries(patch).forEach(([k, v]) => (v ? p.set(k, v) : p.delete(k)));
+    p.delete("page");
+    router.push(`${pathname}${p.size ? `?${p}` : ""}`, { scroll: false });
+  };
+  const hasFilters = ["q", "category", "district", "sort"].some((k) => sp.get(k));
+
+  return (
+    <form role="search" aria-label="Filter harvest batches" onSubmit={(e) => { e.preventDefault(); clearTimeout(timer.current); push({ q: q.trim() }); }}
+      className="grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_auto]">
+      <div className="relative sm:col-span-2 lg:col-span-1">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
+        <input type="search" aria-label="Search harvests" placeholder="Search crop, title, district or farm" value={q} className={`${toolbarControl} pl-10`}
+          onChange={(e) => { setQ(e.target.value); clearTimeout(timer.current); const v = e.target.value.trim(); timer.current = setTimeout(() => push({ q: v }), 450); }} />
+      </div>
+      <select aria-label="Category" value={sp.get("category") ?? ""} onChange={(e) => push({ category: e.target.value })} className={toolbarControl}>
+        <option value="">All categories</option>
+        {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+      </select>
+      <select aria-label="District" value={sp.get("district") ?? ""} onChange={(e) => push({ district: e.target.value })} className={toolbarControl}>
+        <option value="">All districts</option>
+        {districts.map((d) => <option key={d}>{d}</option>)}
+      </select>
+      <select aria-label="Sort by" value={sp.get("sort") ?? "date-asc"} onChange={(e) => push({ sort: e.target.value === "date-asc" ? "" : e.target.value })} className={toolbarControl}>
+        <option value="date-asc">Harvest Date: Soonest</option>
+        <option value="price-asc">Price: Low to High</option>
+        <option value="price-desc">Price: High to Low</option>
+      </select>
+      <Button type="button" variant="ghost" disabled={!hasFilters} icon={<X className="h-4 w-4" aria-hidden />} onClick={() => { clearTimeout(timer.current); setQ(""); router.push(pathname, { scroll: false }); }}>Clear</Button>
+    </form>
+  );
+}
