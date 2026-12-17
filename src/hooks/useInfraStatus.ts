@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { probe, type ProbeResult } from "@/lib/api";
+import { probe, validateApiHealth, validateDbHealth, type ProbeResult } from "@/lib/api";
 
 const loading: ProbeResult = { state: "loading", detail: "Checking..." };
 
@@ -21,8 +21,8 @@ export function useInfraStatus(): InfraStatus {
   useEffect(() => {
     const ctrl = new AbortController();
     Promise.all([
-      probe("/api/health", ctrl.signal).then(setApi),
-      probe("/api/health/db", ctrl.signal).then(setDb),
+      probe("/api/health", validateApiHealth, ctrl.signal).then(setApi),
+      probe("/api/health/db", validateDbHealth, ctrl.signal).then(setDb),
     ])
       .then(() => setChecking(false))
       .catch(() => undefined); // aborted on unmount / re-run
