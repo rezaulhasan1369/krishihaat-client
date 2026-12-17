@@ -30,8 +30,9 @@ npm run lint && npx tsc --noEmit && npm run build
 | NEXT_PUBLIC_API_BASE_URL | Backend base URL, no trailing slash (public; never put secrets here) |
 
 ## URLs
-- Production frontend: _pending Vercel deployment_
-- Backend API: _pending Vercel deployment_
+- Production frontend: https://krishihaat-a10.vercel.app
+- Backend API: https://krishihaat-a10-server.vercel.app
 
 ## Future scope
 Buyer, Operator and Admin experiences: authentication, crops, harvest batches, pre-orders, payments, dashboards, AI assistance.
+
