@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
+const isPreview = process.env.NEXT_PUBLIC_UI_PREVIEW === "true";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   reactCompiler: true,
   turbopack: {
     rules: {
@@ -10,6 +11,11 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  images: { formats: ["image/avif", "image/webp"] },
+  async headers() {
+    // UI-preview deployments must never be indexed by search engines.
+    return isPreview ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : [];
   },
 };
 
