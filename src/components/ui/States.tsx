@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Button } from "./Button";
 
-export function EmptyState({ title, description, action, icon, className }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; className?: string }) {
+export function EmptyState({ title, description, action, icon, className, as: H = "h3" }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; className?: string; as?: "h1" | "h2" | "h3" }) {
   return (
     <div className={cn("flex flex-col items-center rounded-2xl border border-dashed border-line bg-white/60 px-6 py-14 text-center", className)}>
       <div className="mb-4 grid h-14 w-14 place-items-center rounded-full bg-sage-soft text-forest">{icon ?? <Inbox className="h-6 w-6" aria-hidden />}</div>
-      <h3 className="text-h3 text-ink">{title}</h3>
+      <H className="text-h3 text-ink">{title}</H>
       {description && <p className="mt-2 max-w-md text-sm text-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
