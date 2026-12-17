@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { PREVIEW_ENABLED, type PreviewRole } from "@/lib/preview";
-import { previewUsers } from "@/fixtures";
+import { previewUsers } from "@/fixtures/users";
 import type { AppUser } from "@/types/domain";
 
 const KEY = "kh-preview-role";

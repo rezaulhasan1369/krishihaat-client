@@ -15,20 +15,22 @@ export function HowItWorks() {
       <div className="container-page">
         <Reveal><SectionHeading eyebrow="How it works" title="Four simple steps from field to kitchen" align="center" /></Reveal>
         <h2 id="how-h" className="sr-only">How KrishiHaat works</h2>
-        <ol className="relative mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="absolute left-[12%] right-[12%] top-8 hidden h-px border-t-2 border-dashed border-sage/50 lg:block" aria-hidden />
+        <div className="relative mt-14">
+        <div className="absolute left-[12%] right-[12%] top-8 hidden h-px border-t-2 border-dashed border-sage/50 lg:block" aria-hidden />
+        <ol className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map(({ icon: Icon, title, text }, i) => (
-            <Reveal key={title} delay={i * 0.08} className="relative">
-              <li className="flex gap-5 lg:flex-col lg:items-center lg:text-center">
+            <li key={title} className="relative">
+              <Reveal delay={i * 0.08} className="flex gap-5 lg:flex-col lg:items-center lg:text-center">
                 <span className="relative grid h-16 w-16 shrink-0 place-items-center rounded-full border border-line bg-white text-forest shadow-card">
                   <Icon className="h-7 w-7" aria-hidden />
                   <span className="absolute -right-1 -top-1 grid h-6 w-6 place-items-center rounded-full bg-amber text-xs font-extrabold text-forest-deep" aria-hidden>{i + 1}</span>
                 </span>
                 <div><h3 className="text-card-title text-forest-deep"><span className="sr-only">Step {i + 1}: </span>{title}</h3><p className="mt-2 text-sm leading-relaxed text-muted">{text}</p></div>
-              </li>
-            </Reveal>
+              </Reveal>
+            </li>
           ))}
         </ol>
+        </div>
       </div>
     </section>
   );

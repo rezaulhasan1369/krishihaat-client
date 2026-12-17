@@ -26,9 +26,9 @@ export function DirectFromFarmers() {
           <h2 id="direct-h" className="sr-only">Why buy directly from farmers</h2>
           <ul className="mt-8 space-y-5">
             {points.map(({ icon: Icon, title, text }, i) => (
-              <Reveal key={title} delay={i * 0.06}>
-                <li className="flex gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest"><Icon className="h-5 w-5" aria-hidden /></span><div><p className="font-bold text-forest-deep">{title}</p><p className="mt-1 text-sm leading-relaxed text-muted">{text}</p></div></li>
-              </Reveal>
+              <li key={title}>
+                <Reveal delay={i * 0.06} className="flex gap-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sage-soft text-forest"><Icon className="h-5 w-5" aria-hidden /></span><div><p className="font-bold text-forest-deep">{title}</p><p className="mt-1 text-sm leading-relaxed text-muted">{text}</p></div></Reveal>
+              </li>
             ))}
           </ul>
         </div>

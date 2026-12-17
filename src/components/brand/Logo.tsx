@@ -21,7 +21,7 @@ export function Logo({ dark, className, href = "/" }: { dark?: boolean; classNam
     <>
       <LogoMark dark={dark} />
       <span className={cn("font-display text-[1.45rem] font-bold leading-none tracking-tight", dark ? "text-ivory" : "text-forest-deep")}>
-        Krishi<span className={dark ? "text-[#E2B27A]" : "text-amber"}>Haat</span>
+        Krishi<span className={dark ? "text-[#E2B27A]" : "text-amber-deep"}>Haat</span>
       </span>
     </>
   );
