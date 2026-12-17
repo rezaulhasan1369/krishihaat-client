@@ -1,0 +1,4 @@
+# types
+
+Shared TypeScript types.
+
