@@ -48,7 +48,7 @@ function crumbs(pathname: string, items: NavItem[]) {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading, status, error, refresh, signOut, expired } = useSession();
+  const { user, isLoading, status, error, refresh, signOut, expired, signedOut } = useSession();
   const [collapsed, setCollapsed] = useState(false);
   const [openFor, setOpenFor] = useState<string | null>(null);
   const drawer = openFor === pathname;
@@ -64,8 +64,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // Protected-route guard (UX only: every API call is authorised again by the server).
   // Anonymous visitors are sent to the login page and returned to this exact destination afterwards.
   useEffect(() => {
-    if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-  }, [status, pathname, router]);
+    if (status === "anonymous" && !signedOut) router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, signedOut, pathname, router]);
 
   if (isLoading) {
     return (
@@ -99,7 +99,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     const r = await signOut();
     if (!r.ok) { toast.error(r.message ?? "Sign-out didn't complete. You are still signed in."); return; }
-    toast.success("You have been signed out."); router.push("/");
+    toast.success("You have been signed out."); router.replace("/");
   };
   const trail = crumbs(pathname, items);
 

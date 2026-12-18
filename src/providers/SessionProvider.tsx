@@ -18,23 +18,27 @@ interface Ctx {
   error: string | null;
   /** True after a request answered 401 while a user was signed in (cookie expired / revoked / suspended). */
   expired: boolean;
+  /** True after the user deliberately signed out (so route guards go home instead of back to the login page). Cleared on the next sign-in. */
+  signedOut: boolean;
   refresh: () => Promise<AppUser | null>;
   /** Resolves ok:true only when the server confirmed the session is gone; on failure the user stays signed in and `message` says why. */
   signOut: () => Promise<SignOutResult>;
   setUser: (u: AppUser | null) => void;
 }
-const SessionCtx = createContext<Ctx>({ user: null, status: "loading", error: null, expired: false, refresh: async () => null, signOut: async () => ({ ok: true }), setUser: () => {} });
+const SessionCtx = createContext<Ctx>({ user: null, status: "loading", error: null, expired: false, signedOut: false, refresh: async () => null, signOut: async () => ({ ok: true }), setUser: () => {} });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [status, setStatus] = useState<SessionStatus>("loading");
   const [error, setError] = useState<string | null>(null);
   const [expired, setExpired] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
   const userRef = useRef<AppUser | null>(null);
   const inflight = useRef<Promise<AppUser | null> | null>(null);
 
   const apply = useCallback((u: AppUser | null, st: SessionStatus, err: string | null = null) => {
     userRef.current = u; setUser(u); setStatus(st); setError(err);
+    if (u) setSignedOut(false);
   }, []);
 
   const refresh = useCallback(() => {
@@ -72,15 +76,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await refresh();
         if (userRef.current) return { ok: false, message: e instanceof ApiError && e.status === 0 ? "We couldn't reach the server, so you are still signed in. Check your connection and try again." : "Sign-out didn't complete, so you are still signed in. Please try again." };
         setExpired(false);
+        setSignedOut(true);
         return { ok: true };
       }
     }
     setExpired(false);
+    setSignedOut(true);
     apply(null, "anonymous");
     return { ok: true };
   }, [apply, refresh]);
 
-  const value = useMemo<Ctx>(() => ({ user, status, error, expired, refresh, signOut, setUser: (u) => apply(u, u ? "authenticated" : "anonymous") }), [user, status, error, expired, refresh, signOut, apply]);
+  const value = useMemo<Ctx>(() => ({ user, status, error, expired, signedOut, refresh, signOut, setUser: (u) => apply(u, u ? "authenticated" : "anonymous") }), [user, status, error, expired, signedOut, refresh, signOut, apply]);
   return (
     <SessionCtx.Provider value={value}>
       <MotionConfig reducedMotion="user">{children}</MotionConfig>
