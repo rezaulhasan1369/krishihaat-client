@@ -48,7 +48,7 @@ export function AdminOverview() {
             <StatCard label="Awaiting Verification" value={stats.pendingVerification} hint="Operators to review" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Batches" value={stats.totalBatches} icon={<Boxes className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Orders" value={stats.totalOrders} icon={<Boxes className="h-4 w-4" aria-hidden />} />
-            <StatCard label={MONEY.revenue} value={formatBDT(stats.validRevenue)} hint={stats.demoRevenue > 0 ? `${MONEY.demo(formatBDT(stats.demoRevenue))}, excluded` : MONEY.revenueHint} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
+            <StatCard label={MONEY.revenue} value={formatBDT(stats.validRevenue)} hint={stats.demoRevenue > 0 ? `+ ${formatBDT(stats.demoRevenue)} seeded demo (excluded)` : MONEY.revenueHint} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
           </div>
           {stats.needsReconciliation > 0 && <p role="status" className="rounded-xl border border-amber/40 bg-amber-soft px-4 py-3 text-sm font-semibold text-amber-ink">{stats.needsReconciliation} payment{stats.needsReconciliation === 1 ? "" : "s"} need refund reconciliation — see Transactions.</p>}
           <FinanceNote />
@@ -188,7 +188,6 @@ export function AdminUsers() {
       </Toolbar>
       <Loadable state={state} retry={retry} stats={false}>{(res) => (
         <>
-          <FinanceNote className="mb-4 max-w-3xl" />
           <DataTable caption="Users" columns={cols} rows={res.items} rowKey={(u) => u.id} empty={<EmptyState title="No users found" description="Try another role filter or search." />} />
           <Pager page={res.page} pageCount={res.pageCount} total={res.total} onPage={setPage} noun="users" />
         </>
@@ -280,6 +279,7 @@ export function AdminTransactions() {
       <DashboardHeader title="Transactions" description="Payment records reported by the gateway. Administrators cannot create or alter gateway results. A refund counts as completed only when the gateway itself confirms it." />
       <Loadable state={state} retry={retry} stats={false}>{(res) => (
         <>
+          <FinanceNote className="mb-4 max-w-3xl" />
           <div className="mb-5 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label={MONEY.revenue} value={formatBDT(res.verifiedRevenue)} hint="Verified sandbox test payments, applied to an order, not refunded" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
             <StatCard label="Seeded demo records" value={formatBDT(res.demoRevenue)} hint="Synthetic, never counted as revenue" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} />
@@ -309,14 +309,14 @@ export function AdminTransactions() {
           }}>Save reference only</Button>}
           <Button disabled={busy} onClick={async () => {
             if (!rec) return;
-            if (rec.refundStatus === "pending" && !/^[A-Za-z0-9._-]{6,80}$/.test(ref.trim())) return setRefErr("Enter the refund reference issued by the gateway (6–80 letters, digits, . _ -).");
+            if (!/^[A-Za-z0-9._-]{6,80}$/.test(ref.trim())) return setRefErr("Enter the refund reference issued by the gateway (6–80 letters, digits, . _ -).");
             setBusy(true);
-            try { await reconcileRefund(rec.id, { mode: "verify", ...(rec.refundStatus === "pending" ? { refundRef: ref.trim() } : {}) }); toast.success("The gateway confirmed this refund."); setRec(null); reload(); } catch (e) { setRefErr(msg(e, "The gateway could not confirm this refund.")); } finally { setBusy(false); }
+            try { await reconcileRefund(rec.id, { mode: "verify", refundRef: ref.trim() }); toast.success("The gateway confirmed this refund."); setRec(null); reload(); } catch (e) { setRefErr(msg(e, "The gateway could not confirm this refund.")); } finally { setBusy(false); }
           }}>Verify with gateway</Button>
         </>}>
         <p className="mb-2 text-sm text-muted"><strong className="text-ink">Refund required.</strong> The refund itself is performed in the gateway merchant panel; KrishiHaat never moves money.</p>
         <p className="mb-4 text-sm text-muted">A reference you type is kept in the audit trail but is <strong className="text-ink">not gateway evidence</strong>. A refund is shown as complete only after <em>Verify with gateway</em> asks the gateway and it reports the refund as done for this transaction.</p>
-        <TextInput label="Gateway refund reference" value={ref} onChange={(e) => { setRef(e.target.value); setRefErr(null); }} error={refErr ?? undefined} readOnly={rec?.refundStatus === "recorded"} required />
+        <TextInput label="Gateway refund reference" value={ref} onChange={(e) => { setRef(e.target.value); setRefErr(null); }} error={refErr ?? undefined} hint={rec?.refundStatus === "recorded" ? "Recorded earlier but not yet confirmed. Correct it here if it was mistyped." : undefined} required />
       </Dialog>
       <ConfirmDialog open={!!risk} onClose={() => setRisk(null)} danger={risk?.decision === "refund"} confirmLabel={risk?.decision === "refund" ? "Require refund" : "Release order"}
         title={risk?.decision === "refund" ? "Require a refund for this risky payment?" : "Release this risk-flagged payment to the order?"}
