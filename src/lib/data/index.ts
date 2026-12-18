@@ -2,7 +2,8 @@
  * Single data-access boundary for the UI. Every function performs a REAL request to the KrishiHaat API (see lib/http.ts).
  * Search, filtering, sorting and pagination are done by MongoDB on the server; nothing here synthesises data or falls back to fixtures.
  */
-import { request } from "@/lib/http";
+import { API_BASE_URL } from "@/lib/config";
+import { ApiError, apiUrl, request } from "@/lib/http";
 import type { AppUser, Batch, BatchStatus, Crop, CropCategory, Order, OrderStatus, Payment, ResultState, Role } from "@/types/domain";
 
 export type BatchSort = "price-asc" | "price-desc" | "date-asc";
@@ -71,6 +72,43 @@ export const reconcilePendingPayments = () => request<{ examined: number; change
 /* ----------------------------- AI assistant / uploads ------------------------- */
 export interface AssistantReply { reply: string | null; aiGenerated: boolean; model: string | null; batches: Batch[]; notice: string; error?: { code: string; message: string } }
 export const askAssistant = (message: string, history: { role: "user" | "assistant"; text: string }[], signal?: S) => request<AssistantReply>("/assistant/chat", { method: "POST", body: { message, history }, signal, timeoutMs: 30_000 });
+
+/* ----------------------------- AI description generator / invoices ------------ */
+export interface DescriptionRequest { cropId: string; district: string; harvestDate?: string; season?: string; quality: string; keywords?: string[] }
+export interface DescriptionDraft { description: string; aiGenerated: true; model: string; notice: string }
+/** Operator-only. Returns an editable draft; nothing is stored or published by this call. */
+export const generateBatchDescription = (b: DescriptionRequest, signal?: S) => request<DescriptionDraft>("/ai/batch-description", { method: "POST", body: b, signal, timeoutMs: 30_000 });
+
+/** An invoice exists for paid orders and for paid orders that were later refunded/refund-pending (the PDF labels those states). */
+export const invoiceEligible = (paymentState?: string) => paymentState === "paid" || paymentState === "refund_pending" || paymentState === "refunded";
+
+/**
+ * Downloads the server-generated PDF for one of the caller's own orders. The request carries only the order id; every figure on the
+ * document comes from the server. Errors use the standard envelope (ApiError) so the UI can say exactly why no invoice exists.
+ */
+export async function downloadInvoice(orderId: string): Promise<{ filename: string }> {
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(`/orders/${encodeURIComponent(orderId)}/invoice`), { cache: "no-store", credentials: API_BASE_URL ? "include" : "same-origin", headers: { Accept: "application/pdf" }, signal: AbortSignal.timeout(30_000) });
+  } catch {
+    throw new ApiError(0, "NETWORK", "Can't reach the server. Check your connection and try again.");
+  }
+  if (!res.ok || !(res.headers.get("content-type") ?? "").toLowerCase().includes("application/pdf")) {
+    const j = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+    throw new ApiError(res.status, j?.error?.code ?? "HTTP_ERROR", j?.error?.message ?? "The invoice could not be downloaded.");
+  }
+  const filename = /filename="?([^";]+)"?/i.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? "KrishiHaat-Invoice.pdf";
+  const blob = new Blob([await res.arrayBuffer()], { type: "application/pdf" });
+  const url = URL.createObjectURL(blob);
+  // iOS Safari ignores the download attribute on blob links: open the PDF in a tab there so it can be viewed/saved via the share sheet.
+  if (typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent)) window.open(url, "_blank", "noopener");
+  else {
+    const a = document.createElement("a");
+    a.href = url; a.download = filename; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return { filename };
+}
 
 /** Uploads raw image bytes (validated again on the server by content) and returns the hosted https URL. Reports progress. */
 export function uploadImage(file: File, kind: "batch" | "crop" | "profile", onProgress?: (pct: number) => void, signal?: AbortSignal): Promise<{ url: string }> {
