@@ -2,7 +2,7 @@
 
 import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ApiError, SESSION_EXPIRED_EVENT, request } from "@/lib/http";
+import { ApiError, SESSION_EXPIRED_EVENT, clearJwt, ensureJwt, request } from "@/lib/http";
 import type { AppUser } from "@/types/domain";
 
 /**
@@ -38,12 +38,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const apply = useCallback((u: AppUser | null, st: SessionStatus, err: string | null = null) => {
     userRef.current = u; setUser(u); setStatus(st); setError(err);
+    if (!u && st === "anonymous") clearJwt(); // the session is gone: so is its token
     if (u) setSignedOut(false);
   }, []);
 
   const refresh = useCallback(() => {
     inflight.current ??= request<AppUser>("/users/me")
-      .then((u) => { setExpired(false); apply(u, "authenticated"); return u; })
+      .then((u) => { setExpired(false); apply(u, "authenticated"); void ensureJwt(); return u; })
       .catch((e: unknown) => {
         if (e instanceof ApiError && (e.status === 401 || e.code === "ACCOUNT_SUSPENDED" || e.status === 403)) {
           if (userRef.current) setExpired(true);
