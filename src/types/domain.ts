@@ -5,8 +5,14 @@ export type BatchStatus = "open" | "dispatched" | "delivered" | "cancelled";
 /** Derived UI-only states (NOT database enum values). */
 export type BatchDisplayStatus = BatchStatus | "sold_out" | "harvest_closed";
 export type OrderStatus = "pending" | "confirmed" | "dispatched" | "delivered" | "failed" | "cancelled";
-export type PaymentState = "unpaid" | "paid" | "refund_pending";
+export type PaymentState = "unpaid" | "paid" | "refund_pending" | "refunded";
 export type GatewayStatus = "VALID" | "FAILED" | "CANCELLED";
+export type RefundStatus = "none" | "pending" | "refunded";
+/** synthetic = seeded demonstration record; sandbox = SSLCommerz sandbox (no real money); live = real money (never enabled here). */
+export type PaymentSource = "synthetic" | "sandbox" | "live";
+export type Allocation = "none" | "allocated" | "duplicate" | "unallocated";
+/** Verified, buyer-facing classification returned by GET /payments/verify/:transactionId. */
+export type ResultState = "confirmed" | "duplicate_capture" | "refund_pending" | "refunded" | "failed" | "cancelled" | "verifying";
 
 export interface AppUser {
   id: string;
@@ -19,6 +25,7 @@ export interface AppUser {
   photo?: string;
   farmName?: string;
   verified?: boolean; // operators only
+  status?: "active" | "suspended";
   joinedAt: string;
 }
 
@@ -54,10 +61,16 @@ export interface Batch {
   farmName: string;
   operatorVerified: boolean;
   createdAt: string;
+  /** Computed by the API (authoritative): remaining inventory and the derived display status. */
+  availableKg?: number;
+  displayStatus?: BatchDisplayStatus;
 }
 
 export interface Order {
   id: string;
+  batchTitle?: string;
+  unitPrice?: number;
+  deliveryCharge?: number;
   batchId: string;
   buyerId: string;
   buyerName: string;
@@ -81,6 +94,13 @@ export interface Payment {
   batchTitle: string;
   amount: number;
   method: string;
+  currency?: string;
   status: GatewayStatus;
+  refundStatus: RefundStatus;
+  source: PaymentSource;
+  allocation: Allocation;
+  synthetic: boolean;
+  reason?: string;
+  refundRef?: string;
   paidAt: string;
 }

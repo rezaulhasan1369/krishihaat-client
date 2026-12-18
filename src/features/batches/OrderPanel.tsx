@@ -2,11 +2,14 @@
 
 import { Info, Minus, Plus, ShieldAlert } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, buttonStyles } from "@/components/ui/Button";
 import { Field, SelectInput, TextArea, TextInput } from "@/components/ui/Field";
 import { useSession } from "@/hooks/useSession";
+import { createOrder, initiatePayment } from "@/lib/data";
+import { ApiError } from "@/lib/http";
 import { DISTRICTS } from "@/lib/districts";
 import { formatBDT } from "@/lib/format";
 import { batchStatusMeta, deriveBatchStatus } from "@/lib/status";
@@ -35,8 +38,13 @@ function Summary({ qty, batch }: { qty: number; batch: Batch }) {
 
 export function OrderPanel({ batch }: { batch: Batch }) {
   const { user } = useSession();
+  const router = useRouter();
   const status = deriveBatchStatus(batch);
-  const available = Math.max(0, batch.totalKg - batch.soldKg);
+  const available = Math.max(0, batch.availableKg ?? batch.totalKg - batch.soldKg);
+  const [busy, setBusy] = useState<null | "order" | "payment">(null);
+  const [saved, setSaved] = useState<{ id: string; message: string } | null>(null);
+  // One idempotency key per form instance: a double click, refresh-and-resubmit or network retry returns the SAME order.
+  const requestKey = useRef<string | null>(null);
   const [qty, setQty] = useState<number>(batch.minOrderKg);
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [district, setDistrict] = useState(user?.district ?? "");
@@ -73,8 +81,9 @@ export function OrderPanel({ batch }: { batch: Batch }) {
   }
 
   const bump = (d: number) => setQty((q) => Math.max(0, Math.min(available, (Number.isFinite(q) ? q : 0) + d)));
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
     const err: Record<string, string> = {};
     if (!Number.isInteger(qty) || qty < 1) err.qty = "Enter a whole number of kilograms.";
     else if (qty < batch.minOrderKg) err.qty = `The minimum order is ${batch.minOrderKg} kg.`;
@@ -84,7 +93,30 @@ export function OrderPanel({ batch }: { batch: Batch }) {
     if (address.trim().length < 8) err.address = "Enter the full delivery address (at least 8 characters).";
     setErrors(err);
     if (Object.keys(err).length) { toast.error("Please fix the highlighted fields."); return; }
-    toast.info("Preview only: no order was created and no payment was started.");
+    setBusy("order"); setSaved(null);
+    let orderId: string;
+    try {
+      const order = await createOrder({ batchId: batch.id, quantityKg: qty, deliveryAddress: address.trim(), deliveryDistrict: district, contactName: user.name, contactPhone: phone.replace(/\s/g, ""), requestKey: (requestKey.current ??= `r${Date.now().toString(36)}${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`) });
+      orderId = order.id;
+    } catch (ex) {
+      setBusy(null);
+      if (ex instanceof ApiError) {
+        const fe = ex.fieldErrors;
+        if (fe.quantityKg) setErrors({ qty: fe.quantityKg });
+        toast.error(ex.message);
+        if (ex.status === 409) router.refresh();
+      } else toast.error("Could not place the order. Please try again.");
+      return;
+    }
+    // The order now exists (pending, unpaid). The amount shown to the gateway is read from the database, never from this page.
+    setBusy("payment");
+    try {
+      const pay = await initiatePayment(orderId);
+      window.location.assign(pay.gatewayUrl);
+    } catch (ex) {
+      setBusy(null);
+      setSaved({ id: orderId, message: ex instanceof ApiError ? ex.message : "The payment could not be started." });
+    }
   };
 
   return shell(
@@ -110,8 +142,15 @@ export function OrderPanel({ batch }: { batch: Batch }) {
         )}
       </Field>
       <Summary qty={qty} batch={batch} />
-      <Button type="submit" size="lg" className="w-full">Continue to payment</Button>
-      <p className="text-meta text-center text-muted">UI preview: this does not create an order or start a payment.</p>
+      {saved && (
+        <div role="alert" className="rounded-xl border border-amber/40 bg-amber/10 p-4 text-sm">
+          <p className="font-bold text-ink">Your order is saved — payment has not started.</p>
+          <p className="mt-1 text-muted">{saved.message}</p>
+          <Link href="/dashboard/user/orders" className={buttonStyles("secondary", "sm", "mt-3")}>Open My Orders to pay later</Link>
+        </div>
+      )}
+      <Button type="submit" size="lg" className="w-full" loading={busy !== null} disabled={busy !== null}>{busy === "order" ? "Placing order…" : busy === "payment" ? "Opening secure payment…" : "Continue to payment"}</Button>
+      <p className="text-meta text-center text-muted">The server confirms availability and calculates the final amount. Payment is processed by SSLCommerz (sandbox).</p>
     </form>
   );
 }

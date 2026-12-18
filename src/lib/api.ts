@@ -18,7 +18,6 @@ export const validateDbHealth: Validator = (b) => isObj(b) && b.success === true
 
 /** Real browser-side request; result reflects the actual HTTP response, with a timeout and shape check. */
 export async function probe(path: string, validate: Validator, signal?: AbortSignal): Promise<ProbeResult> {
-  if (!API_BASE_URL) return { state: "error", detail: "NEXT_PUBLIC_API_BASE_URL is not configured" };
   const timeout = AbortSignal.timeout(TIMEOUT_MS);
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {

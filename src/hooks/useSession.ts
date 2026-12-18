@@ -1,12 +1,9 @@
 "use client";
 
-import { usePreview } from "@/providers/PreviewProvider";
+import { useSessionContext } from "@/providers/SessionProvider";
 
-/**
- * Session boundary. Today it returns the synthetic preview user (preview deployments only);
- * with real auth it will return the BetterAuth session instead. Components only use this hook.
- */
+/** Session boundary: the authenticated Better Auth user as reported by the API (never synthetic). */
 export function useSession() {
-  const { user, preview } = usePreview();
-  return { user, isPreview: preview, isAuthenticated: !!user };
+  const s = useSessionContext();
+  return { user: s.user, status: s.status, isLoading: s.status === "loading", isAuthenticated: !!s.user, error: s.error, expired: s.expired, refresh: s.refresh, signOut: s.signOut, setUser: s.setUser };
 }

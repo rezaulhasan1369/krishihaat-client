@@ -1,30 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { PREVIEW_ENABLED } from "@/lib/preview";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isAbort } from "@/lib/http";
 
-/** Preview-only: ?preview-state=loading|error forces that state so skeleton/error UI can be reviewed. Inert unless NEXT_PUBLIC_UI_PREVIEW=true. */
-function forcedState(): "loading" | "error" | null {
-  if (!PREVIEW_ENABLED || typeof window === "undefined") return null;
-  const v = new URLSearchParams(window.location.search).get("preview-state");
-  return v === "loading" || v === "error" ? v : null;
-}
+type State<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string; code?: string };
 
-type State<T> = { status: "loading" } | { status: "ok"; data: T } | { status: "error"; message: string };
-
-/** Tiny data-loading hook so every dashboard view has real loading / error / retry states. */
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
+/**
+ * Loads data with real loading / error / retry states.
+ * Each run receives an AbortSignal that is aborted when dependencies change or the component unmounts,
+ * and stale responses are discarded, so an older request can never overwrite a newer result.
+ */
+export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: unknown[]) {
   const [state, setState] = useState<State<T>>({ status: "loading" });
   const [nonce, setNonce] = useState(0);
+  const fnRef = useRef(fn);
+  useEffect(() => { fnRef.current = fn; });
   useEffect(() => {
-    let live = true;
-    const forced = forcedState();
-    if (forced === "loading") return;
-    if (forced === "error") { Promise.resolve().then(() => live && setState({ status: "error", message: "Preview: simulated request failure." })); return () => { live = false; }; }
-    fn().then((data) => live && setState({ status: "ok", data }), (e) => live && setState({ status: "error", message: e instanceof Error ? e.message : "Request failed" }));
-    return () => { live = false; };
+    const ctl = new AbortController();
+    fnRef.current(ctl.signal).then(
+      (data) => { if (!ctl.signal.aborted) setState({ status: "ok", data }); },
+      (e: unknown) => { if (ctl.signal.aborted || isAbort(e)) return; setState({ status: "error", message: e instanceof Error ? e.message : "Request failed", code: (e as { code?: string })?.code }); },
+    );
+    return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, nonce]);
   const retry = useCallback(() => { setState({ status: "loading" }); setNonce((n) => n + 1); }, []);
-  return { state, retry };
+  /** Re-fetches without flashing the skeleton (e.g. after a mutation). */
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+  return { state, retry, reload };
 }

@@ -1,4 +1,5 @@
-export const revalidate = 3600;
+// Latest harvests and the "next harvest" teaser come straight from MongoDB on every request.
+export const dynamic = "force-dynamic";
 
 import { AiIntro } from "@/features/home/AiIntro";
 import { CropCategories } from "@/features/home/CropCategories";
@@ -8,13 +9,12 @@ import { HowItWorks } from "@/features/home/HowItWorks";
 import { LatestHarvests } from "@/features/home/LatestHarvests";
 import { OperatorCta } from "@/features/home/OperatorCta";
 import { TrustStrip } from "@/features/home/TrustStrip";
-import { latestOpenBatches, listAllBatches } from "@/lib/data";
-import { deriveBatchStatus } from "@/lib/status";
+import { latestOpenBatches, listBatches } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
 export default async function Home() {
-  const [latest, all] = await Promise.all([latestOpenBatches(6), listAllBatches()]);
-  const next = all.filter((b) => deriveBatchStatus(b) === "open").sort((a, b) => +new Date(a.harvestDate) - +new Date(b.harvestDate))[0];
+  const [latest, soonest] = await Promise.all([latestOpenBatches(6), listBatches({ sort: "date-asc", perPage: 1 })]);
+  const next = soonest.items[0];
   return (
     <>
       <Hero nextHarvest={next && { title: next.title, when: `${formatDate(next.harvestDate)} · ${next.district}` }} />

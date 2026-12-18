@@ -10,12 +10,12 @@ import { Logo, LogoMark } from "@/components/brand/Logo";
 import { Avatar } from "@/components/shared/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/States";
+import { EmptyState, ErrorState } from "@/components/ui/States";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/cn";
 import { dashboardNav, requiredRole, type NavItem } from "@/lib/dashboard-nav";
 import { dashboardHome, roleLabel } from "@/lib/nav";
-import { usePreview } from "@/providers/PreviewProvider";
 import type { Role } from "@/types/domain";
 
 function NavList({ items, pathname, collapsed, onNavigate }: { items: NavItem[]; pathname: string; collapsed?: boolean; onNavigate?: () => void }) {
@@ -48,8 +48,7 @@ function crumbs(pathname: string, items: NavItem[]) {
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isPreview } = useSession();
-  const { setRole } = usePreview();
+  const { user, isLoading, status, error, refresh, signOut, expired } = useSession();
   const [collapsed, setCollapsed] = useState(false);
   const [openFor, setOpenFor] = useState<string | null>(null);
   const drawer = openFor === pathname;
@@ -62,11 +61,27 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     return () => { document.body.style.overflow = ""; document.removeEventListener("keydown", onKey); };
   }, [drawer]);
 
+  // Protected-route guard (UX only: every API call is authorised again by the server).
+  // Anonymous visitors are sent to the login page and returned to this exact destination afterwards.
+  useEffect(() => {
+    if (status === "anonymous") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+  }, [status, pathname, router]);
+
+  if (isLoading) {
+    return (
+      <main className="grid min-h-[70dvh] place-items-center px-4" aria-busy="true" aria-label="Checking your session">
+        <div className="w-full max-w-md space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-40 w-full" /></div>
+      </main>
+    );
+  }
+  if (status === "error") {
+    return <main className="grid min-h-[70dvh] place-items-center px-4"><ErrorState title="Can’t verify your session" message={error ?? "The server is unavailable right now."} onRetry={() => void refresh()} /></main>;
+  }
   if (!user) {
     return (
       <main className="grid min-h-[70dvh] place-items-center px-4">
-        <EmptyState as="h1" className="max-w-lg" title="Sign in to view your dashboard" description={isPreview ? "Use the “View as” selector in the preview bar to open a Buyer, Operator or Admin dashboard with synthetic data." : "Authentication is not connected yet, so dashboards are unavailable in this deployment."}
-          action={<div className="flex flex-wrap justify-center gap-3"><Link href="/login" className={buttonStyles("primary")}>Login</Link><Link href="/" className={buttonStyles("secondary")}>Back to home</Link></div>} />
+        <EmptyState as="h1" className="max-w-lg" title={expired ? "Your session has ended" : "Sign in to view your dashboard"} description="Redirecting you to the login page…"
+          action={<div className="flex flex-wrap justify-center gap-3"><Link href={`/login?next=${encodeURIComponent(pathname)}`} className={buttonStyles("primary")}>Login</Link><Link href="/" className={buttonStyles("secondary")}>Back to home</Link></div>} />
       </main>
     );
   }
@@ -81,7 +96,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }
 
   const items = dashboardNav[user.role];
-  const logout = () => { setRole("visitor"); toast.info("Signed out of the preview session."); router.push("/"); };
+  const logout = async () => { await signOut(); toast.success("You have been signed out."); router.push("/"); };
   const trail = crumbs(pathname, items);
 
   const sidebarBody = (narrow: boolean) => (

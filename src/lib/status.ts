@@ -5,7 +5,8 @@ export type Tone = "success" | "warning" | "danger" | "info" | "neutral" | "ambe
 export interface StatusMeta { label: string; tone: Tone }
 
 /** Sold Out / Harvest Closed are DERIVED UI states, not database enum values. */
-export function deriveBatchStatus(b: Pick<Batch, "status" | "soldKg" | "totalKg" | "harvestDate">): BatchDisplayStatus {
+export function deriveBatchStatus(b: Pick<Batch, "status" | "soldKg" | "totalKg" | "harvestDate"> & { displayStatus?: BatchDisplayStatus }): BatchDisplayStatus {
+  if (b.displayStatus) return b.displayStatus; // the API computes this authoritatively
   if (b.status !== "open") return b.status;
   if (b.soldKg >= b.totalKg) return "sold_out";
   if (dayKey(b.harvestDate) < dayKey(new Date())) return "harvest_closed";
@@ -32,6 +33,7 @@ export const paymentStateMeta: Record<PaymentState, StatusMeta> = {
   unpaid: { label: "Unpaid", tone: "neutral" },
   paid: { label: "Paid", tone: "success" },
   refund_pending: { label: "Refund Pending", tone: "amber" },
+  refunded: { label: "Refunded", tone: "info" },
 };
 export const gatewayStatusMeta: Record<GatewayStatus, StatusMeta> = {
   VALID: { label: "VALID", tone: "success" },

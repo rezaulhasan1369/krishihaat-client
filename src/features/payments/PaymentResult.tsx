@@ -10,7 +10,7 @@ const tones = {
   pending: { icon: Info, ring: "bg-info-soft text-info" },
 } as const;
 
-export function PaymentResult({ tone, title, children, details, actions, preview }: { tone: keyof typeof tones; title: string; children: ReactNode; details?: [string, ReactNode][]; actions: ReactNode; preview?: boolean }) {
+export function PaymentResult({ tone, title, children, details, actions }: { tone: keyof typeof tones; title: string; children: ReactNode; details?: [string, ReactNode][]; actions: ReactNode }) {
   const { icon: Icon, ring } = tones[tone];
   return (
     <div className="container-page grid place-items-center py-14 sm:py-20">
@@ -24,7 +24,6 @@ export function PaymentResult({ tone, title, children, details, actions, preview
           </dl>
         )}
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">{actions}</div>
-        {preview && <p className="mt-6 rounded-lg bg-amber-soft px-3 py-2 text-xs font-semibold text-amber-ink">UI preview — sample content, not a real transaction.</p>}
       </div>
     </div>
   );

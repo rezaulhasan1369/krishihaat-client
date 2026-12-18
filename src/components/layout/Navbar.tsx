@@ -13,13 +13,11 @@ import { buttonStyles } from "@/components/ui/Button";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/cn";
 import { dashboardHome, publicLinks, roleLabel } from "@/lib/nav";
-import { usePreview } from "@/providers/PreviewProvider";
 
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user } = useSession();
-  const { setRole } = usePreview();
+  const { user, signOut } = useSession();
   // The drawer is open only for the route it was opened on, so navigating closes it without an effect.
   const [openFor, setOpenFor] = useState<string | null>(null);
   const open = openFor === pathname;
@@ -34,7 +32,7 @@ export function Navbar() {
   }, [open]);
 
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const logout = () => { setRole("visitor"); setOpenFor(null); toast.info("Signed out of the preview session."); router.push("/"); };
+  const logout = async () => { setOpenFor(null); await signOut(); toast.success("You have been signed out."); router.push("/"); };
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/90 backdrop-blur-md">

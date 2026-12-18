@@ -26,11 +26,3 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
     </div>
   );
 }
-
-export function PreviewAuthNotice() {
-  return (
-    <p role="status" className="rounded-xl border border-info/25 bg-info-soft px-4 py-3 text-sm text-info">
-      <strong>Authentication is not connected yet.</strong> This form is a UI preview — nothing was sent or stored. Please do not enter real passwords.
-    </p>
-  );
-}

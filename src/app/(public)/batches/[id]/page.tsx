@@ -7,11 +7,19 @@ import { OrderPanel } from "@/features/batches/OrderPanel";
 import { Avatar } from "@/components/shared/Avatar";
 import { Badge, StatusBadge } from "@/components/ui/Badge";
 import { Progress } from "@/components/ui/Progress";
-import { getBatch } from "@/lib/data";
+import { getBatch as fetchBatch } from "@/lib/data";
+import { ApiError } from "@/lib/http";
+import type { Batch } from "@/types/domain";
 import { formatBDT, formatDate } from "@/lib/format";
 import { batchStatusMeta, deriveBatchStatus } from "@/lib/status";
 
+export const dynamic = "force-dynamic";
 type Params = Promise<{ id: string }>;
+
+/** 404 (unknown / malformed id) -> null so the page renders the not-found state; any other failure surfaces in the error boundary. */
+async function getBatch(id: string): Promise<Batch | null> {
+  try { return await fetchBatch(id); } catch (e) { if (e instanceof ApiError && (e.status === 404 || e.status === 400)) return null; throw e; }
+}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const b = await getBatch((await params).id);
@@ -22,7 +30,7 @@ export default async function BatchDetails({ params }: { params: Params }) {
   const batch = await getBatch((await params).id);
   if (!batch) notFound();
   const status = deriveBatchStatus(batch);
-  const available = Math.max(0, batch.totalKg - batch.soldKg);
+  const available = Math.max(0, batch.availableKg ?? batch.totalKg - batch.soldKg);
   const facts = [
     { icon: MapPin, label: "District", value: batch.district },
     { icon: CalendarDays, label: "Harvest date", value: formatDate(batch.harvestDate) },

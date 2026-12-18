@@ -1,35 +1,34 @@
 "use client";
 
-import { ImagePlus, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { Field, SelectInput, TextArea, TextInput } from "@/components/ui/Field";
-import { crops } from "@/fixtures";
+import { ImageUpload } from "@/components/ui/ImageUpload";
+import { SelectInput, TextArea, TextInput } from "@/components/ui/Field";
+import { ErrorState } from "@/components/ui/States";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { useAsync } from "@/hooks/useAsync";
+import { createBatch, listCrops, updateBatch, type BatchInput } from "@/lib/data";
 import { DISTRICTS } from "@/lib/districts";
 import { dayKey } from "@/lib/format";
+import { ApiError } from "@/lib/http";
 import type { AppUser, Batch } from "@/types/domain";
 
-interface Props { operator: AppUser; initial?: Batch; onDone?: () => void; submitLabel?: string }
+interface Props { operator: AppUser; initial?: Batch; onDone?: (b: Batch) => void; submitLabel?: string }
 
-/** Add / edit batch form. Validates fully; submission is preview-only (nothing is saved). */
+/** Add / edit batch form. Validated here for fast feedback and again, authoritatively, by the API. */
 export function BatchForm({ operator, initial, onDone, submitLabel = "Create batch" }: Props) {
+  const crops = useAsync((s) => listCrops(s), []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [dateMin] = useState(() => dayKey(new Date(Date.now() + 86_400_000)));
-  const [preview, setPreview] = useState<string | null>(initial?.image ?? null);
-  const blob = useRef<string | null>(null);
+  const [image, setImage] = useState(initial?.image ?? "");
   const form = useRef<HTMLFormElement>(null);
 
-  const onFile = (file?: File) => {
-    if (blob.current) URL.revokeObjectURL(blob.current);
-    if (!file) { blob.current = null; return setPreview(initial?.image ?? null); }
-    blob.current = URL.createObjectURL(file);
-    setPreview(blob.current);
-  };
-
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (busy) return;
     const f = new FormData(e.currentTarget);
     const s = (k: string) => String(f.get(k) ?? "").trim();
     const n = (k: string) => Number(f.get(k));
@@ -37,7 +36,7 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
     if (!s("cropId")) err.cropId = "Select a crop.";
     if (s("title").length < 5) err.title = "Title must be at least 5 characters.";
     if (s("description").length < 20) err.description = "Describe the harvest in at least 20 characters.";
-    if (!preview) err.image = "Add a harvest image.";
+    if (!image) err.image = "Upload a harvest image.";
     if (!s("district")) err.district = "Select the harvest district.";
     if (!s("harvestDate")) err.harvestDate = "Choose the harvest date.";
     else if (s("harvestDate") <= dayKey(new Date())) err.harvestDate = "The harvest date must be in the future.";
@@ -48,13 +47,29 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
     if (!(n("deliveryCharge") >= 0) || s("deliveryCharge") === "") err.deliveryCharge = "Enter 0 or a positive delivery charge.";
     setErrors(err);
     if (Object.keys(err).length) { toast.error("Please fix the highlighted fields."); return; }
+    const body: BatchInput = { cropId: s("cropId"), title: s("title"), description: s("description"), image, district: s("district"), harvestDate: s("harvestDate"), totalKg: n("totalKg"), pricePerKg: n("pricePerKg"), minOrderKg: n("minOrderKg"), deliveryCharge: n("deliveryCharge") };
     setBusy(true);
-    setTimeout(() => { setBusy(false); toast.success("Preview only: the batch passed validation but was not saved."); onDone?.(); }, 700);
+    try {
+      const saved = initial ? await updateBatch(initial.id, body) : await createBatch(body);
+      toast.success(initial ? "Batch updated." : "Batch created and now open for pre-orders.");
+      if (!initial) { form.current?.reset(); setImage(""); }
+      onDone?.(saved);
+    } catch (ex) {
+      if (ex instanceof ApiError) {
+        const fe = ex.fieldErrors;
+        if (Object.keys(fe).length) setErrors(fe);
+        toast.error(ex.code === "OPERATOR_NOT_VERIFIED" ? "Your account must be verified by an admin before you can publish batches." : ex.message);
+      } else toast.error("Could not save the batch. Please try again.");
+    } finally { setBusy(false); }
   };
 
   const iso = (d?: string) => (d ? dayKey(d) : "");
+  if (crops.state.status === "loading") return <div className="space-y-4" aria-busy="true"><Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" /><Skeleton className="h-40 w-full" /></div>;
+  if (crops.state.status === "error") return <ErrorState title="Crops could not be loaded" message={crops.state.message} onRetry={crops.retry} />;
+  const options = crops.state.data.filter((c) => c.active || c.id === initial?.cropId);
+
   return (
-    <form ref={form} onSubmit={submit} noValidate className="space-y-6">
+    <form ref={form} onSubmit={submit} noValidate className="space-y-6" aria-busy={busy}>
       <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className="sr-only">Operator</legend>
         <TextInput label="Operator name" value={operator.name} readOnly />
@@ -63,25 +78,12 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
       </fieldset>
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectInput label="Crop" name="cropId" required defaultValue={initial?.cropId ?? ""} error={errors.cropId}>
-          <option value="" disabled>Select a crop</option>{crops.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.category})</option>)}
+          <option value="" disabled>Select a crop</option>{options.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.category})</option>)}
         </SelectInput>
         <TextInput label="Title" name="title" required defaultValue={initial?.title} error={errors.title} placeholder="e.g. Rajshahi Himsagar – Orchard Pick" />
       </div>
       <TextArea label="Description" name="description" required defaultValue={initial?.description} error={errors.description} rows={4} />
-      <Field label="Harvest image" required error={errors.image} hint="Preview only — image hosting is configured during backend integration.">
-        {(a) => (
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="grid h-28 w-40 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-line bg-ivory text-muted">
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="Selected harvest preview" className="h-full w-full object-cover" />
-              ) : <ImagePlus className="h-7 w-7" aria-hidden />}
-            </div>
-            <input id={a.id} aria-describedby={a.describedBy} aria-invalid={a.invalid} type="file" accept="image/*" onChange={(e) => onFile(e.target.files?.[0])}
-              className="block w-full text-sm text-muted file:mr-4 file:h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-sage-soft file:px-5 file:font-semibold file:text-forest hover:file:bg-sage/30" />
-          </div>
-        )}
-      </Field>
+      <ImageUpload label="Harvest image" kind="batch" required value={image} onChange={setImage} error={errors.image} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectInput label="District" name="district" required defaultValue={initial?.district ?? ""} error={errors.district}>
           <option value="" disabled>Select district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}
@@ -95,8 +97,8 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
         <TextInput label="Delivery charge (৳)" name="deliveryCharge" type="number" min={0} step="any" inputMode="decimal" required defaultValue={initial?.deliveryCharge} error={errors.deliveryCharge} />
       </div>
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">
-        <Button type="button" variant="secondary" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={() => { form.current?.reset(); setErrors({}); onFile(undefined); }}>Reset</Button>
-        <Button type="submit" loading={busy}>{busy ? "Validating…" : submitLabel}</Button>
+        <Button type="button" variant="secondary" icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={() => { form.current?.reset(); setErrors({}); setImage(initial?.image ?? ""); }}>Reset</Button>
+        <Button type="submit" loading={busy}>{busy ? "Saving…" : submitLabel}</Button>
       </div>
     </form>
   );

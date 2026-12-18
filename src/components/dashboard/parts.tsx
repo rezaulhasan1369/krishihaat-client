@@ -24,6 +24,3 @@ export function ThumbCell({ image, title, sub, href }: { image: string; title: s
 
 export const Toolbar = ({ children }: { children: ReactNode }) => <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">{children}</div>;
 
-export function PreviewNote({ children }: { children: ReactNode }) {
-  return <p className="mt-6 rounded-xl border border-amber/40 bg-amber-soft px-4 py-3 text-xs font-medium text-amber-ink">{children}</p>;
-}

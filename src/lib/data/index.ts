@@ -1,56 +1,98 @@
 /**
- * Single data-access boundary for the UI.
- * PREVIEW MODE: every function reads synthetic fixtures. During backend integration each function
- * is replaced by a real API call (fetch to NEXT_PUBLIC_API_BASE_URL). Search, filtering, sorting and
- * pagination below run on fixtures ONLY for the UI preview - they are NOT the server-side
- * implementation required by the assignment challenges.
+ * Single data-access boundary for the UI. Every function performs a REAL request to the KrishiHaat API (see lib/http.ts).
+ * Search, filtering, sorting and pagination are done by MongoDB on the server; nothing here synthesises data or falls back to fixtures.
  */
-import { batchById, batches, crops, orders, ordersForBatch, ordersForBuyer, payments, paymentsForBuyer, users } from "@/fixtures";
-import { deriveBatchStatus } from "@/lib/status";
-import type { Batch } from "@/types/domain";
+import { request } from "@/lib/http";
+import type { AppUser, Batch, BatchStatus, Crop, CropCategory, Order, OrderStatus, Payment, ResultState, Role } from "@/types/domain";
 
 export type BatchSort = "price-asc" | "price-desc" | "date-asc";
 export interface BatchQuery { q?: string; category?: string; district?: string; sort?: BatchSort; page?: number; perPage?: number }
 export interface Paged<T> { items: T[]; total: number; page: number; pageCount: number; perPage: number }
 export const PER_PAGE = 9;
+type S = AbortSignal | undefined;
 
-export async function listBatches(query: BatchQuery = {}): Promise<Paged<Batch>> {
-  const { q = "", category = "", district = "", sort = "date-asc", perPage = PER_PAGE } = query;
-  const needle = q.trim().toLowerCase();
-  let items = batches.filter((b) => b.status === "open");
-  if (needle) items = items.filter((b) => [b.title, b.cropName, b.district, b.farmName].some((s) => s.toLowerCase().includes(needle)));
-  if (category) items = items.filter((b) => b.category === category);
-  if (district) items = items.filter((b) => b.district === district);
-  // Open batches first so sold-out / closed lots never crowd the top of the list.
-  const rank = (b: Batch) => (deriveBatchStatus(b) === "open" ? 0 : 1);
-  items = [...items].sort((a, b) =>
-    rank(a) - rank(b) || (sort === "price-asc" ? a.pricePerKg - b.pricePerKg : sort === "price-desc" ? b.pricePerKg - a.pricePerKg : +new Date(a.harvestDate) - +new Date(b.harvestDate)));
-  const total = items.length;
-  const pageCount = Math.max(1, Math.ceil(total / perPage));
-  const page = Math.min(Math.max(1, query.page ?? 1), pageCount);
-  return { items: items.slice((page - 1) * perPage, page * perPage), total, page, pageCount, perPage };
+/* ----------------------------- public marketplace ----------------------------- */
+export const listBatches = (q: BatchQuery = {}, signal?: S) => request<Paged<Batch>>("/batches", { query: { ...q, perPage: q.perPage ?? PER_PAGE }, signal });
+export const latestOpenBatches = (n = 6, signal?: S) => request<Batch[]>("/batches/latest", { query: { limit: n }, signal });
+export const getBatch = (id: string, signal?: S) => request<Batch>(`/batches/${encodeURIComponent(id)}`, { signal });
+export const listCrops = (signal?: S) => request<Crop[]>("/crops", { signal });
+
+/* ----------------------------------- profile ---------------------------------- */
+export const getMe = (signal?: S) => request<AppUser>("/users/me", { signal });
+export const updateMe = (patch: Partial<Pick<AppUser, "name" | "phone" | "address" | "district" | "farmName">> & { image?: string }) => request<AppUser>("/users/me", { method: "PATCH", body: patch });
+
+/* ----------------------------------- buyer ------------------------------------ */
+export type OrderRow = Order & { batch: Batch | null };
+export interface BuyerDashboard { stats: { totalOrders: number; activeOrders: number; totalKg: number; totalSpent: number; demoSpent: number }; recentOrders: OrderRow[]; recentPayments: Payment[] }
+export const buyerDashboard = (signal?: S) => request<BuyerDashboard>("/dashboard/user", { signal });
+export const listMyOrders = (q: { status?: OrderStatus; page?: number; perPage?: number } = {}, signal?: S) => request<Paged<OrderRow>>("/orders/me", { query: q, signal });
+export const listMyPayments = (q: { status?: string; page?: number; perPage?: number } = {}, signal?: S) => request<Paged<Payment>>("/payments/me", { query: q, signal });
+export interface NewOrder { batchId: string; quantityKg: number; deliveryAddress: string; deliveryDistrict: string; contactName: string; contactPhone: string; requestKey: string }
+export const createOrder = (o: NewOrder) => request<Order & { idempotentReplay?: boolean }>("/orders", { method: "POST", body: o });
+export const cancelOrder = (id: string) => request<Order>(`/orders/${id}/status`, { method: "PATCH", body: { status: "cancelled" } });
+export const initiatePayment = (orderId: string) => request<{ transactionId: string; gatewayUrl: string; amount: number; currency: string; reused: boolean }>("/payments/initiate", { method: "POST", body: { orderId } });
+export interface VerifiedResult { state: ResultState; payment: Payment; order: { id: string; batchTitle: string; quantityKg: number; amount: number; status: OrderStatus; paymentState: string } | null; gateway: { configured: boolean; mode: "sandbox" } }
+export const verifyPayment = (transactionId: string, signal?: S) => request<VerifiedResult>(`/payments/verify/${encodeURIComponent(transactionId)}`, { signal });
+
+/* ---------------------------------- operator ---------------------------------- */
+export interface OperatorDashboard { stats: { totalBatches: number; openBatches: number; kgSold: number; revenue: number; pendingOrders: number; demoRevenue: number }; recentBatches: Batch[]; recentOrders: { id: string; batchId: string; batchTitle: string; buyerName: string; quantityKg: number; amount: number; status: OrderStatus; paymentState: string; createdAt: string }[] }
+export const operatorDashboard = (signal?: S) => request<OperatorDashboard>("/dashboard/operator", { signal });
+export const listMyBatches = (q: { page?: number; perPage?: number; status?: BatchStatus } = {}, signal?: S) => request<Paged<Batch>>("/operator/batches", { query: { perPage: 50, ...q }, signal });
+export interface BatchInput { title: string; cropId: string; description: string; harvestDate: string; district: string; image: string; totalKg: number; pricePerKg: number; minOrderKg: number; deliveryCharge: number }
+export const createBatch = (b: BatchInput) => request<Batch>("/batches", { method: "POST", body: b });
+export const updateBatch = (id: string, b: Partial<BatchInput>) => request<Batch>(`/batches/${id}`, { method: "PATCH", body: b });
+export const setBatchStatus = (id: string, status: BatchStatus) => request<Batch>(`/batches/${id}/status`, { method: "PATCH", body: { status } });
+export const deleteBatch = (id: string) => request<{ deleted: boolean }>(`/batches/${id}`, { method: "DELETE" });
+export const setOrderStatus = (id: string, status: "dispatched" | "delivered" | "cancelled") => request<Order>(`/orders/${id}/status`, { method: "PATCH", body: { status } });
+export interface BatchOrders { batch: Batch; items: (Order & { buyerAccountName?: string })[]; total: number; confirmedKg: number }
+export const listBatchOrders = (id: string, signal?: S) => request<BatchOrders>(`/batches/${id}/orders`, { signal });
+
+/* ------------------------------------ admin ----------------------------------- */
+export interface AdminDashboard { stats: { totalUsers: number; totalBuyers: number; totalOperators: number; pendingVerification: number; totalBatches: number; totalOrders: number; validRevenue: number; demoRevenue: number; needsReconciliation: number }; recentBatches: Batch[] }
+export interface AdminAnalytics { revenueByCategory: { category: CropCategory; revenue: number; demoRevenue: number }[]; ordersOverTime: { key: string; month: string; orders: number }[] }
+export const adminDashboard = (signal?: S) => request<AdminDashboard>("/dashboard/admin", { signal });
+export const adminAnalytics = (months = 6, signal?: S) => request<AdminAnalytics>("/dashboard/admin/analytics", { query: { months }, signal });
+export const listAdminUsers = (q: { q?: string; role?: Role; verified?: "true" | "false"; page?: number; perPage?: number } = {}, signal?: S) => request<Paged<AppUser>>("/admin/users", { query: { perPage: 20, ...q }, signal });
+export const setOperatorVerified = (id: string, verified: boolean) => request<AppUser>(`/admin/users/${id}/verify`, { method: "PATCH", body: { verified } });
+export const setUserStatus = (id: string, status: "active" | "suspended") => request<AppUser>(`/admin/users/${id}/status`, { method: "PATCH", body: { status } });
+export const setUserRole = (id: string, role: Role) => request<AppUser>(`/admin/users/${id}/role`, { method: "PATCH", body: { role } });
+export const listAdminBatches = (q: { q?: string; status?: BatchStatus; page?: number; perPage?: number } = {}, signal?: S) => request<Paged<Batch>>("/admin/batches", { query: { perPage: 20, ...q }, signal });
+export interface CropInput { name: string; category: CropCategory; image: string; season: string; description: string; active: boolean }
+export const createCrop = (c: CropInput) => request<Crop>("/crops", { method: "POST", body: c });
+export const updateCrop = (id: string, c: Partial<CropInput>) => request<Crop>(`/crops/${id}`, { method: "PATCH", body: c });
+export const deleteCrop = (id: string) => request<{ deleted: boolean }>(`/crops/${id}`, { method: "DELETE" });
+export interface AdminPayments extends Paged<Payment> { validRevenue: number; verifiedRevenue: number; demoRevenue: number; needsReconciliation: number }
+export const listAdminPayments = (q: { status?: string; q?: string; page?: number; perPage?: number } = {}, signal?: S) => request<AdminPayments>("/admin/payments", { query: { perPage: 20, ...q }, signal });
+export const reconcileRefund = (id: string, refundRef: string, note?: string) => request<Payment>(`/admin/payments/${id}/reconcile-refund`, { method: "POST", body: { refundRef, note } });
+
+/* ----------------------------- AI assistant / uploads ------------------------- */
+export interface AssistantReply { reply: string | null; aiGenerated: boolean; model: string | null; batches: Batch[]; notice: string; error?: { code: string; message: string } }
+export const askAssistant = (message: string, history: { role: "user" | "assistant"; text: string }[], signal?: S) => request<AssistantReply>("/assistant/chat", { method: "POST", body: { message, history }, signal, timeoutMs: 30_000 });
+
+/** Uploads raw image bytes (validated again on the server by content) and returns the hosted https URL. Reports progress. */
+export function uploadImage(file: File, kind: "batch" | "crop" | "profile", onProgress?: (pct: number) => void, signal?: AbortSignal): Promise<{ url: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api/uploads/image?kind=${kind}`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader("Content-Type", file.type);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+    xhr.onerror = () => reject(Object.assign(new Error("Can't reach the server. Check your connection and try again."), { code: "NETWORK" }));
+    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    xhr.onload = () => {
+      let j: { success?: boolean; data?: { url: string }; error?: { message?: string; code?: string } } | null = null;
+      try { j = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+      if (xhr.status >= 200 && xhr.status < 300 && j?.success && j.data?.url) resolve(j.data);
+      else reject(Object.assign(new Error(j?.error?.message ?? `Upload failed (${xhr.status}).`), { code: j?.error?.code, status: xhr.status }));
+    };
+    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(file);
+  });
 }
 
-export async function latestOpenBatches(n = 6): Promise<Batch[]> {
-  return batches
-    .filter((b) => deriveBatchStatus(b) === "open")
-    .sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt))
-    .slice(0, n);
-}
-
-export const getBatch = async (id: string) => batchById(id) ?? null;
-export const listBatchDistricts = async () => [...new Set(batches.map((b) => b.district))].sort();
-export const listCrops = async () => crops;
-export const listUsers = async () => users;
-export const listAllBatches = async () => batches;
-export const listOrdersForBuyer = async (id: string) => ordersForBuyer(id);
-export const listOrdersForBatch = async (id: string) => ordersForBatch(id);
-export const listBatchesForOperator = async (id: string) => batches.filter((b) => b.operatorId === id);
-export const listPaymentsForBuyer = async (name: string) => paymentsForBuyer(name);
-export const listPayments = async () => payments;
-export const listOrders = async () => orders;
-
-export type OrderRow = import("@/types/domain").Order & { batch: Batch };
-const withBatch = (os: import("@/types/domain").Order[]): OrderRow[] => os.map((o) => ({ ...o, batch: batchById(o.batchId)! }));
-export const listOrderRowsForBuyer = async (id: string) => withBatch(ordersForBuyer(id));
-export const listOrderRowsForBatch = async (id: string) => withBatch(ordersForBatch(id));
+/* ------------------------------ authentication (Better Auth) ------------------ */
+export const signInEmail = (email: string, password: string) => request<{ token?: string; user?: { id: string } }>("/auth/sign-in/email", { method: "POST", body: { email, password, rememberMe: true }, raw: true });
+export interface SignUpInput { name: string; email: string; password: string; phone: string; district: string; address?: string; accountType: "user" | "operator"; farmName?: string }
+export const signUpEmail = (b: SignUpInput) => request<{ token?: string; user?: { id: string } }>("/auth/sign-up/email", { method: "POST", body: b, raw: true });
+/** Starts Google OAuth: returns the Google consent URL; the callback is handled by Better Auth on the API. */
+export const startGoogle = (callbackURL: string) => request<{ url?: string; redirect?: boolean }>("/auth/sign-in/social", { method: "POST", body: { provider: "google", callbackURL, errorCallbackURL: "/login?error=oauth", newUserCallbackURL: callbackURL }, raw: true });
