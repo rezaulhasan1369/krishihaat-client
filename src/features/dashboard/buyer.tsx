@@ -19,7 +19,8 @@ import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/States";
 import { useAsync } from "@/hooks/useAsync";
 import { useSession } from "@/hooks/useSession";
-import { buyerDashboard, cancelOrder, initiatePayment, listMyOrders, listMyPayments, type OrderRow } from "@/lib/data";
+import { InvoiceButton } from "@/features/payments/InvoiceButton";
+import { buyerDashboard, cancelOrder, initiatePayment, invoiceEligible, listMyOrders, listMyPayments, type OrderRow } from "@/lib/data";
 import { formatBDT, formatDate, formatDateTime } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { orderStatusMeta, paymentStateMeta } from "@/lib/status";
@@ -88,7 +89,7 @@ export function BuyerOrders() {
         <Button size="sm" loading={paying === o.id} disabled={paying !== null} onClick={() => void pay(o)}>Pay now</Button>
         <Button size="sm" variant="secondary" disabled={paying !== null} onClick={() => setCancel(o)}>Cancel</Button>
       </span>
-    ) : <span className="text-muted" aria-label="No actions available">—</span>;
+    ) : invoiceEligible(o.paymentState) ? <InvoiceButton orderId={o.id} /> : <span className="text-muted" aria-label="No actions available">—</span>;
   } }];
 
   return (
@@ -116,6 +117,8 @@ const payColumns: Column<Payment>[] = [
   { key: "method", header: "Method", cell: (p) => p.method || "—" },
   { key: "status", header: "Status", cell: (p) => <PaymentBadges p={p} /> },
   { key: "date", header: "Date", cell: (p) => formatDateTime(p.paidAt) },
+  // Only a verified capture that was allocated to its order has an invoice; failed, cancelled, duplicate and held payments do not.
+  { key: "inv", header: "Invoice", cell: (p) => p.status === "VALID" && p.allocation === "allocated" ? <InvoiceButton orderId={p.orderId} /> : <span className="text-muted" aria-label="No invoice for this payment">—</span> },
 ];
 
 export function BuyerPayments() {

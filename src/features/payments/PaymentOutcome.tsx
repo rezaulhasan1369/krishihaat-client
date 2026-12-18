@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { InvoiceButton } from "./InvoiceButton";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LinkButton } from "@/components/ui/Button";
@@ -76,7 +77,7 @@ export function PaymentOutcome({ pathHint }: { pathHint: "success" | "fail" | "c
     verifying: { tone: "pending", title: polls >= MAX_POLLS ? "Still waiting for the gateway" : "Verifying your payment…", body: <p>{r.reconcile === "unreachable" ? "We could not reach the payment gateway to confirm this payment just now. This is not a failure — we will keep checking, and My Orders always shows the verified result. " : null}{polls >= MAX_POLLS ? "The gateway has not confirmed this payment yet. Refresh this page in a few minutes or check My Orders — nothing is marked paid until the gateway verifies it." : "We are confirming this payment with the gateway. This usually takes a few seconds."}</p> },
   };
   const s = S[r.state];
-  return <PaymentResult tone={s.tone} title={s.title} details={details} actions={<>{orders}{r.state === "failed" || r.state === "cancelled" ? browse : history}</>}>{s.body}</PaymentResult>;
+  return <PaymentResult tone={s.tone} title={s.title} details={details} actions={<>{r.state === "confirmed" && r.order ? <InvoiceButton orderId={r.order.id} variant="amber" size="md" /> : null}{orders}{r.state === "failed" || r.state === "cancelled" ? browse : history}</>}>{s.body}</PaymentResult>;
 }
 
 function reasonText(reason?: string) {
