@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Boxes, CircleDollarSign, Lock, PackagePlus, Scale, ShieldAlert, ShoppingBasket } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -87,6 +88,7 @@ export function OperatorOverview() {
 
 export function AddBatchView() {
   const { user } = useSession();
+  const router = useRouter();
   if (!user) return null;
   return (
     <>
@@ -97,7 +99,7 @@ export function AddBatchView() {
           <EmptyState icon={<Lock className="h-6 w-6" aria-hidden />} title="Batch creation is locked" description="Only verified operators can create batches. You will be able to use this form as soon as an admin verifies your group." action={<Link href="/dashboard/operator" className={buttonStyles("secondary")}>Back to overview</Link>} />
         </>
       ) : (
-        <Card className="p-5 sm:p-8"><BatchForm operator={user} /></Card>
+        <Card className="p-5 sm:p-8"><BatchForm operator={user} onDone={() => router.push("/dashboard/operator/my-batches")} /></Card>
       )}
     </>
   );

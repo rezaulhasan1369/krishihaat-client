@@ -20,7 +20,12 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     // Operator/admin uploads are hosted on ImgBB (i.ibb.co). Nothing else is allowed.
-    remotePatterns: [{ protocol: "https", hostname: "i.ibb.co" }, { protocol: "https", hostname: "*.ibb.co" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "i.ibb.co" }, { protocol: "https", hostname: "*.ibb.co" },
+      // Local browser testing against the mock image host only (scripts/dev-mocks.ts); never set on Vercel.
+      ...(process.env.MOCK_IMAGE_HOST === "1" && !process.env.VERCEL ? [{ protocol: "http" as const, hostname: "127.0.0.1", port: "5103" }] : []),
+    ],
+    ...(process.env.MOCK_IMAGE_HOST === "1" && !process.env.VERCEL ? { dangerouslyAllowLocalIP: true } : {}),
   },
   async rewrites() {
     return API_ORIGIN ? [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }] : [];

@@ -1,4 +1,4 @@
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { publicLinks } from "@/lib/nav";
@@ -11,6 +11,9 @@ const Social = ({ label, children }: { label: string; children: React.ReactNode 
     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden>{children}</svg>
   </span>
 );
+
+/** Optional public contact address (a public value by nature). Unset = no contact block is invented. */
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
 
 export function Footer() {
   return (
@@ -40,19 +43,17 @@ export function Footer() {
           </ul>
         </nav>
         <div>
-          <h2 className="text-eyebrow text-[#E2B27A]">Contact (demo details)</h2>
+          <h2 className="text-eyebrow text-[#E2B27A]">Contact</h2>
           <ul className="mt-4 space-y-3 text-sm">
-            <li className="flex gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />hello@krishihaat.example</li>
-            <li className="flex gap-2.5"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />+880 1700-000000</li>
+            {CONTACT_EMAIL ? <li className="flex gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-white hover:underline">{CONTACT_EMAIL}</a></li> : <li className="text-ivory/75">Contact details have not been published yet. Questions can be asked through the Harvest Assistant.</li>}
             <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />Dhaka, Bangladesh</li>
           </ul>
-          <p className="mt-3 text-xs text-ivory/60">Placeholder contact details until the project publishes real ones.</p>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-start justify-between gap-2 py-5 text-xs text-ivory/65 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} KrishiHaat. Academic project – Programming Hero Assignment 10.</p>
-          <p>Harvest photography from Wikimedia Commons – see credits in the repository.</p>
+          <p>Harvest photography from Wikimedia Commons – <Link href="/credits" className="underline hover:text-white">image credits</Link>.</p>
         </div>
       </div>
     </footer>
