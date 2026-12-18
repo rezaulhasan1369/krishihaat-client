@@ -14,9 +14,9 @@ Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, Motion, 
 ## Features
 - **Public:** home, marketplace with server-side search, filters, sorting and pagination, batch details with availability handling, AI Harvest Assistant, about, credits, status, custom 404.
 - **Auth:** email/password registration and login, Google sign-in, role-aware redirects, persistent session, honest sign-out (a failed sign-out never claims success).
-- **Buyer:** place pre-orders, pay via SSLCommerz Sandbox, verified payment result pages (confirmed / failed / cancelled / duplicate / under review / refund required), order and payment history, profile.
-- **Operator:** add/edit/cancel/delete batches, image upload, order and inventory overview, statistics (verification required).
-- **Admin:** operator verification, users, crops, batches, transactions (risk review, refund reconciliation, re-check pending payments), analytics charts.
+- **Buyer:** place pre-orders (whole-kilogram quantities), pay via SSLCommerz Sandbox, verified payment result pages (confirmed / failed / cancelled / duplicate / under review / refund required), order and payment history, **PDF invoice download** (Payment Success page, My Orders and Payment History; paid and refund-state orders only), profile.
+- **Operator:** add/edit/cancel/delete batches, image upload, **"Generate Description with AI"** on Add Batch (edit, regenerate, use or discard the draft; never auto-published), order and inventory overview, statistics (verification required).
+- **Admin:** operator verification, users, crops, read-only batches view, transactions (risk review, refund reconciliation, re-check pending payments), analytics charts. Admins cannot change batches; only the owning verified operator can.
 
 ## Architecture
 ```
@@ -49,8 +49,13 @@ npm run lint && npx tsc --noEmit && npm run build
 
 No secret is ever exposed through `NEXT_PUBLIC_*`. Provider credentials (Google, SSLCommerz, Gemini, ImgBB) live only in the backend.
 
+## Roles and authentication
+Better Auth (in the backend) provides email/password registration and login; the browser keeps a first-party session cookie through the same-origin proxy and the API authorises every request on the server. Roles: **buyer** (`user`), **operator** (admin verification required before creating batches) and **admin**. Route guards in the client only improve navigation; the API is the authority. The database has five application collections (users, crops, batches, orders, payments) — see the server README.
+
 ## Evaluator access
-Demo accounts for the buyer, operator and admin roles are provided through the **submission form**, not in this repository. They are ordinary accounts (no bypass). Email/password sign-in works without Google. Use the SSLCommerz Sandbox test instruments shown on the gateway page; no real money is involved.
+The rubric asks for evaluator logins; **no password is stored in this repository.** The Admin, Verified Operator and Buyer accounts and passwords are listed in the submission form (and created with the backend's `scripts/create-evaluator-accounts.ts`, see the server README). They are ordinary accounts (no bypass); email/password sign-in works without Google. Pay with the SSLCommerz **Sandbox** test instruments only; no real money is involved.
+
+> Evaluator credentials: provided in the submission form (Admin / Operator / Buyer email and password).
 
 ## Known limits
 Sandbox payments only; AI and image upload depend on free-tier quotas and degrade honestly (no fabricated AI text) when unavailable.
