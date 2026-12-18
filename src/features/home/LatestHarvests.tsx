@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/ui/States";
 import { LinkButton } from "@/components/ui/Button";
 import type { Batch } from "@/types/domain";
 
-export function LatestHarvests({ batches }: { batches: Batch[] }) {
+export function LatestHarvests({ batches, unavailable = false }: { batches: Batch[]; unavailable?: boolean }) {
   return (
     <section aria-labelledby="latest-h" className="container-page pt-20">
       <Reveal className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
@@ -14,7 +14,9 @@ export function LatestHarvests({ batches }: { batches: Batch[] }) {
         <LinkButton href="/batches" variant="secondary" icon={<ArrowRight className="order-last h-4 w-4" aria-hidden />} className="self-start sm:self-auto">View All Harvests</LinkButton>
       </Reveal>
       <h2 id="latest-h" className="sr-only">Latest open harvest batches</h2>
-      {batches.length === 0 ? (
+      {unavailable ? (
+        <EmptyState className="mt-10" title="Live harvests are temporarily unavailable" description="We could not reach the marketplace just now. Please refresh in a moment, or open the full list of harvests." />
+      ) : batches.length === 0 ? (
         <EmptyState className="mt-10" title="No open harvests yet" description="Farmer groups are preparing the next season. Check back soon." />
       ) : (
         <Stagger className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

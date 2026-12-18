@@ -13,13 +13,16 @@ import { latestOpenBatches, listBatches } from "@/lib/data";
 import { formatDate } from "@/lib/format";
 
 export default async function Home() {
-  const [latest, soonest] = await Promise.all([latestOpenBatches(6), listBatches({ sort: "date-asc", perPage: 1 })]);
-  const next = soonest.items[0];
+  // The marketing page must still render when the API is briefly unavailable: degrade the live sections, never 500 the whole page.
+  const [latestR, soonestR] = await Promise.allSettled([latestOpenBatches(6), listBatches({ sort: "date-asc", perPage: 1 })]);
+  const latest = latestR.status === "fulfilled" ? latestR.value : [];
+  const next = soonestR.status === "fulfilled" ? soonestR.value.items[0] : undefined;
+  const unavailable = latestR.status === "rejected";
   return (
     <>
       <Hero nextHarvest={next && { title: next.title, when: `${formatDate(next.harvestDate)} · ${next.district}` }} />
       <TrustStrip />
-      <LatestHarvests batches={latest} />
+      <LatestHarvests batches={latest} unavailable={unavailable} />
       <HowItWorks />
       <CropCategories />
       <DirectFromFarmers />
