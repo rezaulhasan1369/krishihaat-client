@@ -40,9 +40,9 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
     if (!s("district")) err.district = "Select the harvest district.";
     if (!s("harvestDate")) err.harvestDate = "Choose the harvest date.";
     else if (s("harvestDate") <= dayKey(new Date())) err.harvestDate = "The harvest date must be in the future.";
-    if (!(n("totalKg") > 0)) err.totalKg = "Total kg must be greater than 0.";
+    if (!Number.isInteger(n("totalKg")) || n("totalKg") < 1) err.totalKg = "Enter a whole number of kilograms (at least 1).";
     if (!(n("pricePerKg") > 0)) err.pricePerKg = "Price per kg must be greater than 0.";
-    if (!(n("minOrderKg") > 0)) err.minOrderKg = "Minimum order must be greater than 0.";
+    if (!Number.isInteger(n("minOrderKg")) || n("minOrderKg") < 1) err.minOrderKg = "Enter a whole number of kilograms (at least 1).";
     else if (n("minOrderKg") > n("totalKg")) err.minOrderKg = "Minimum order cannot exceed the total kg.";
     if (!(n("deliveryCharge") >= 0) || s("deliveryCharge") === "") err.deliveryCharge = "Enter 0 or a positive delivery charge.";
     setErrors(err);
@@ -91,9 +91,9 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
         <TextInput label="Harvest date" name="harvestDate" type="date" required min={dateMin} defaultValue={iso(initial?.harvestDate)} error={errors.harvestDate} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <TextInput label="Total kg" name="totalKg" type="number" min={1} step="any" inputMode="decimal" required defaultValue={initial?.totalKg} error={errors.totalKg} />
+        <TextInput label="Total kg" name="totalKg" type="number" min={1} step={1} inputMode="numeric" required defaultValue={initial?.totalKg} error={errors.totalKg} />
         <TextInput label="Price per kg (৳)" name="pricePerKg" type="number" min={1} step="any" inputMode="decimal" required defaultValue={initial?.pricePerKg} error={errors.pricePerKg} />
-        <TextInput label="Minimum order (kg)" name="minOrderKg" type="number" min={1} step="any" inputMode="decimal" required defaultValue={initial?.minOrderKg} error={errors.minOrderKg} />
+        <TextInput label="Minimum order (kg)" name="minOrderKg" type="number" min={1} step={1} inputMode="numeric" required defaultValue={initial?.minOrderKg} error={errors.minOrderKg} />
         <TextInput label="Delivery charge (৳)" name="deliveryCharge" type="number" min={0} step="any" inputMode="decimal" required defaultValue={initial?.deliveryCharge} error={errors.deliveryCharge} />
       </div>
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">

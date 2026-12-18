@@ -23,13 +23,13 @@ import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/States";
 import { useAsync } from "@/hooks/useAsync";
 import { useSession } from "@/hooks/useSession";
-import { adminAnalytics, adminDashboard, createCrop, decideHeldPayment, deleteCrop, listAdminBatches, listAdminPayments, listAdminUsers, listCrops, reconcilePendingPayments, reconcileRefund, setBatchStatus, setOperatorVerified, setUserRole, setUserStatus, updateCrop, type CropInput } from "@/lib/data";
+import { adminAnalytics, adminDashboard, createCrop, decideHeldPayment, deleteCrop, listAdminBatches, listAdminPayments, listAdminUsers, listCrops, reconcilePendingPayments, reconcileRefund, setOperatorVerified, setUserRole, setUserStatus, updateCrop, type CropInput } from "@/lib/data";
 import { CATEGORIES } from "@/lib/categories";
 import { formatBDT, formatDate, formatDateTime } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { roleLabel } from "@/lib/nav";
 import { batchStatusMeta, cropStatusMeta, deriveBatchStatus, operatorStatusMeta } from "@/lib/status";
-import type { AppUser, Batch, BatchDisplayStatus, BatchStatus, Crop, CropCategory, Payment, Role } from "@/types/domain";
+import type { AppUser, Batch, BatchDisplayStatus, Crop, CropCategory, Payment, Role } from "@/types/domain";
 
 const AdminCharts = dynamic(() => import("./AdminCharts"), { ssr: false, loading: () => <Skeleton className="h-96 w-full rounded-2xl" /> });
 const msg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
@@ -211,9 +211,8 @@ export function AdminBatches() {
   const [q, setQ] = useState("");
   const dq = useDebounced(q.trim());
   const [page, setPage] = useState(1);
-  const [pending, setPending] = useState<{ batch: Batch; to: BatchStatus } | null>(null);
   const status = f === "open" || f === "dispatched" || f === "delivered" || f === "cancelled" ? f : undefined;
-  const { state, retry, reload } = useAsync((s) => listAdminBatches({ q: dq || undefined, status, page, perPage: 10 }, s), [dq, status, page]);
+  const { state, retry } = useAsync((s) => listAdminBatches({ q: dq || undefined, status, page, perPage: 10 }, s), [dq, status, page]);
   const cols: Column<Batch>[] = [
     { key: "t", header: "Batch", primary: true, cell: (b) => <ThumbCell image={b.image} title={b.title} sub={b.district} href={`/batches/${b.id}`} /> },
     { key: "op", header: "Operator", cell: (b) => <span><span className="block">{b.operatorName}</span><span className="text-meta text-muted">{b.farmName}{b.operatorVerified ? " · verified" : " · unverified"}</span></span> },
@@ -221,15 +220,11 @@ export function AdminBatches() {
     { key: "d", header: "Harvest date", cell: (b) => formatDate(b.harvestDate) },
     { key: "s", header: "Sold / Total", cell: (b) => `${b.soldKg} / ${b.totalKg} kg` },
     { key: "st", header: "Status", cell: (b) => <StatusBadge meta={batchStatusMeta[deriveBatchStatus(b)]} /> },
-    { key: "act", header: "Actions", className: "w-16", cell: (b) => b.status === "open" || b.status === "dispatched" ? <RowMenu label={`Actions for ${b.title}`} items={[
-      ...(b.status === "open" ? [{ label: "Mark dispatched", onSelect: () => setPending({ batch: b, to: "dispatched" as const }) }, { label: "Cancel batch", danger: true, onSelect: () => setPending({ batch: b, to: "cancelled" as const }) }] : []),
-      ...(b.status === "dispatched" ? [{ label: "Mark delivered", onSelect: () => setPending({ batch: b, to: "delivered" as const }) }] : []),
-    ]} /> : <span className="text-muted" aria-label="No actions">—</span> },
   ];
   const options: { value: BatchFilter; label: string }[] = [{ value: "all", label: "All" }, { value: "open", label: "Open" }, { value: "dispatched", label: "Dispatched" }, { value: "delivered", label: "Delivered" }, { value: "cancelled", label: "Cancelled" }];
   return (
     <>
-      <DashboardHeader title="All Batches" description="Every harvest batch on the platform. Administrators can advance or cancel a batch." />
+      <DashboardHeader title="All Batches" description="Every harvest batch on the platform. Read-only: only the owning verified operator can change a batch." />
       <Toolbar>
         <FilterTabs label="Filter by status" value={f} onChange={(v) => { setF(v); setPage(1); }} options={options} />
         <input type="search" aria-label="Search batches" placeholder="Search title, crop or district" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className={`${toolbarControl} sm:max-w-xs`} />
@@ -240,9 +235,6 @@ export function AdminBatches() {
           <Pager page={res.page} pageCount={res.pageCount} total={res.total} onPage={setPage} noun="batches" />
         </>
       )}</Loadable>
-      <ConfirmDialog open={!!pending} onClose={() => setPending(null)} danger={pending?.to === "cancelled"} confirmLabel="Confirm" title={pending?.to === "cancelled" ? "Cancel this batch?" : `Mark as ${pending?.to}?`}
-        description={pending ? `“${pending.batch.title}” by ${pending.batch.farmName}.${pending.to === "cancelled" ? " Paid orders become Refund Pending." : ""}` : ""}
-        onConfirm={async () => { if (!pending) return; try { await setBatchStatus(pending.batch.id, pending.to); toast.success("Batch updated."); reload(); } catch (e) { toast.error(msg(e, "Could not update the batch.")); reload(); } }} />
     </>
   );
 }
