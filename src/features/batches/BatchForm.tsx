@@ -4,6 +4,7 @@ import { RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
+import { AiDescriptionPanel } from "./AiDescriptionPanel";
 import { ImageUpload } from "@/components/ui/ImageUpload";
 import { SelectInput, TextArea, TextInput } from "@/components/ui/Field";
 import { ErrorState } from "@/components/ui/States";
@@ -83,6 +84,7 @@ export function BatchForm({ operator, initial, onDone, submitLabel = "Create bat
         <TextInput label="Title" name="title" required defaultValue={initial?.title} error={errors.title} placeholder="e.g. Rajshahi Himsagar – Orchard Pick" />
       </div>
       <TextArea label="Description" name="description" required defaultValue={initial?.description} error={errors.description} rows={4} />
+      {!initial && <AiDescriptionPanel form={form} />}
       <ImageUpload label="Harvest image" kind="batch" required value={image} onChange={setImage} error={errors.image} />
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectInput label="District" name="district" required defaultValue={initial?.district ?? ""} error={errors.district}>
