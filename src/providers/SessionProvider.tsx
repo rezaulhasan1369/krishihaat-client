@@ -11,6 +11,7 @@ import type { AppUser } from "@/types/domain";
  * call is re-authorised by the server regardless of what this context says.
  */
 type SessionStatus = "loading" | "authenticated" | "anonymous" | "error";
+export interface SignOutResult { ok: boolean; message?: string }
 interface Ctx {
   user: AppUser | null;
   status: SessionStatus;
@@ -18,10 +19,11 @@ interface Ctx {
   /** True after a request answered 401 while a user was signed in (cookie expired / revoked / suspended). */
   expired: boolean;
   refresh: () => Promise<AppUser | null>;
-  signOut: () => Promise<void>;
+  /** Resolves ok:true only when the server confirmed the session is gone; on failure the user stays signed in and `message` says why. */
+  signOut: () => Promise<SignOutResult>;
   setUser: (u: AppUser | null) => void;
 }
-const SessionCtx = createContext<Ctx>({ user: null, status: "loading", error: null, expired: false, refresh: async () => null, signOut: async () => {}, setUser: () => {} });
+const SessionCtx = createContext<Ctx>({ user: null, status: "loading", error: null, expired: false, refresh: async () => null, signOut: async () => ({ ok: true }), setUser: () => {} });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
@@ -59,11 +61,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => { window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired); window.removeEventListener("focus", onFocus); };
   }, [refresh]);
 
-  const signOut = useCallback(async () => {
-    try { await request("/auth/sign-out", { method: "POST", body: {} }); } catch { /* the server-side session may already be gone; local state is cleared either way */ }
+  const signOut = useCallback(async (): Promise<SignOutResult> => {
+    try {
+      await request("/auth/sign-out", { method: "POST", body: {} });
+    } catch (e) {
+      // 401/403 means the server already considers this session ended (expired, revoked, suspended) - that is a successful sign-out.
+      const gone = e instanceof ApiError && (e.status === 401 || e.status === 403);
+      if (!gone) {
+        // The request failed (network, timeout, 5xx). We must NOT claim the user is signed out: ask the server what the truth is.
+        await refresh();
+        if (userRef.current) return { ok: false, message: e instanceof ApiError && e.status === 0 ? "We couldn't reach the server, so you are still signed in. Check your connection and try again." : "Sign-out didn't complete, so you are still signed in. Please try again." };
+        setExpired(false);
+        return { ok: true };
+      }
+    }
     setExpired(false);
     apply(null, "anonymous");
-  }, [apply]);
+    return { ok: true };
+  }, [apply, refresh]);
 
   const value = useMemo<Ctx>(() => ({ user, status, error, expired, refresh, signOut, setUser: (u) => apply(u, u ? "authenticated" : "anonymous") }), [user, status, error, expired, refresh, signOut, apply]);
   return (

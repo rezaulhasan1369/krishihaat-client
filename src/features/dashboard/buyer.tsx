@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DashboardHeader, ThumbCell } from "@/components/dashboard/parts";
+import { FinanceNote, MONEY } from "@/components/dashboard/FinanceNote";
 import { Loadable } from "@/components/dashboard/Loadable";
 import { PaymentBadges } from "@/components/dashboard/PaymentBadges";
 import { StatusBadge } from "@/components/ui/Badge";
@@ -50,8 +51,9 @@ export function BuyerOverview() {
             <StatCard label="Total Orders" value={stats.totalOrders} icon={<ClipboardList className="h-4 w-4" aria-hidden />} />
             <StatCard label="Active Orders" value={stats.activeOrders} hint="Pending, confirmed or dispatched" icon={<Boxes className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Kg Purchased" value={`${stats.totalKg} kg`} icon={<Scale className="h-4 w-4" aria-hidden />} />
-            <StatCard label="Total Spent" value={formatBDT(stats.totalSpent)} hint={stats.demoSpent > 0 ? `+ ${formatBDT(stats.demoSpent)} demo data (not real payments)` : "Verified gateway payments"} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
+            <StatCard label={MONEY.spend} value={formatBDT(stats.totalSpent)} hint={stats.demoSpent > 0 ? MONEY.demo(formatBDT(stats.demoSpent)) : MONEY.spendHint} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
           </div>
+          <FinanceNote />
           <section aria-labelledby="recent-h">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 id="recent-h" className="text-h3">Recent orders</h2><div className="flex gap-2"><Link href="/dashboard/user/orders" className={buttonStyles("ghost", "sm")}>My Orders</Link><Link href="/dashboard/user/payments" className={buttonStyles("ghost", "sm")}>Payment History</Link></div></div>
             <DataTable caption="Recent orders" columns={baseColumns} rows={recentOrders} rowKey={(o) => o.id} empty={noOrders} />

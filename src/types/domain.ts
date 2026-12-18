@@ -7,12 +7,20 @@ export type BatchDisplayStatus = BatchStatus | "sold_out" | "harvest_closed";
 export type OrderStatus = "pending" | "confirmed" | "dispatched" | "delivered" | "failed" | "cancelled";
 export type PaymentState = "unpaid" | "paid" | "refund_pending" | "refunded";
 export type GatewayStatus = "VALID" | "FAILED" | "CANCELLED";
-export type RefundStatus = "none" | "pending" | "refunded";
+/**
+ * none      - nothing to refund
+ * pending   - a refund is REQUIRED (not yet done)
+ * recorded  - an admin typed a refund reference; this is NOT gateway evidence
+ * refunded  - the payment gateway itself confirmed the refund
+ */
+export type RefundStatus = "none" | "pending" | "recorded" | "refunded";
+export type RefundEvidence = "none" | "manual" | "gateway";
 /** synthetic = seeded demonstration record; sandbox = SSLCommerz sandbox (no real money); live = real money (never enabled here). */
 export type PaymentSource = "synthetic" | "sandbox" | "live";
-export type Allocation = "none" | "allocated" | "duplicate" | "unallocated";
+/** held = captured but flagged by the gateway risk engine; no stock/order change until an admin decides. */
+export type Allocation = "none" | "allocated" | "duplicate" | "unallocated" | "held";
 /** Verified, buyer-facing classification returned by GET /payments/verify/:transactionId. */
-export type ResultState = "confirmed" | "duplicate_capture" | "refund_pending" | "refunded" | "failed" | "cancelled" | "verifying";
+export type ResultState = "confirmed" | "duplicate_capture" | "refund_pending" | "refunded" | "failed" | "cancelled" | "verifying" | "under_review";
 
 export interface AppUser {
   id: string;
@@ -97,6 +105,8 @@ export interface Payment {
   currency?: string;
   status: GatewayStatus;
   refundStatus: RefundStatus;
+  refundEvidence?: RefundEvidence;
+  riskLevel?: string;
   source: PaymentSource;
   allocation: Allocation;
   synthetic: boolean;

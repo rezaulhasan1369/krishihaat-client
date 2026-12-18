@@ -96,7 +96,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }
 
   const items = dashboardNav[user.role];
-  const logout = async () => { await signOut(); toast.success("You have been signed out."); router.push("/"); };
+  const logout = async () => {
+    const r = await signOut();
+    if (!r.ok) { toast.error(r.message ?? "Sign-out didn't complete. You are still signed in."); return; }
+    toast.success("You have been signed out."); router.push("/");
+  };
   const trail = crumbs(pathname, items);
 
   const sidebarBody = (narrow: boolean) => (

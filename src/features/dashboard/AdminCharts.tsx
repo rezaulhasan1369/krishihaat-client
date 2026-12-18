@@ -13,8 +13,8 @@ export default function AdminCharts({ data }: { data: AdminAnalytics }) {
   const hasDemo = revenueByCategory.some((r) => r.demoRevenue > 0);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <ChartPanel title="Revenue by crop category" subtitle={hasDemo ? "BDT · verified gateway payments vs seeded demo records" : "Verified gateway payments, BDT"}>
-        <div role="img" aria-label={`Bar chart of revenue by crop category: ${revenueByCategory.map((r) => `${r.category} verified ${formatBDT(r.revenue)}, demo ${formatBDT(r.demoRevenue)}`).join("; ") || "no data"}`} className="h-72 w-full">
+      <ChartPanel title="Sandbox revenue by crop category" subtitle={hasDemo ? "BDT · SSLCommerz Sandbox test payments vs seeded demo records" : "BDT · SSLCommerz Sandbox test payments"}>
+        <div role="img" aria-label={`Bar chart of sandbox revenue by crop category: ${revenueByCategory.map((r) => `${r.category} sandbox ${formatBDT(r.revenue)}, demo ${formatBDT(r.demoRevenue)}`).join("; ") || "no data"}`} className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={revenueByCategory} margin={{ left: 0, right: 8, top: 8 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#DDE5DA" vertical={false} />
@@ -22,8 +22,8 @@ export default function AdminCharts({ data }: { data: AdminAnalytics }) {
               <YAxis tick={axis} tickLine={false} axisLine={false} width={48} tickFormatter={(v) => (v >= 1000 ? `${v / 1000}k` : String(v))} />
               <Tooltip formatter={(v) => formatBDT(Number(v))} cursor={{ fill: "#E7EFE3" }} />
               <Legend />
-              <Bar dataKey="revenue" name="Verified" stackId="r" fill="#234C3D" />
-              <Bar dataKey="demoRevenue" name="Demo data" stackId="r" fill="#C98A45" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="revenue" name="Sandbox (test)" stackId="r" fill="#234C3D" />
+              <Bar dataKey="demoRevenue" name="Seeded demo" stackId="r" fill="#C98A45" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

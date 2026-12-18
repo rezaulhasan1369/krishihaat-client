@@ -32,7 +32,11 @@ export function Navbar() {
   }, [open]);
 
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const logout = async () => { setOpenFor(null); await signOut(); toast.success("You have been signed out."); router.push("/"); };
+  const logout = async () => {
+    const r = await signOut();
+    if (!r.ok) { toast.error(r.message ?? "Sign-out didn't complete. You are still signed in."); return; }
+    setOpenFor(null); toast.success("You have been signed out."); router.push("/");
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/80 bg-ivory/90 backdrop-blur-md">

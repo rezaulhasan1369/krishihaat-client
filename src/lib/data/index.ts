@@ -31,7 +31,7 @@ export interface NewOrder { batchId: string; quantityKg: number; deliveryAddress
 export const createOrder = (o: NewOrder) => request<Order & { idempotentReplay?: boolean }>("/orders", { method: "POST", body: o });
 export const cancelOrder = (id: string) => request<Order>(`/orders/${id}/status`, { method: "PATCH", body: { status: "cancelled" } });
 export const initiatePayment = (orderId: string) => request<{ transactionId: string; gatewayUrl: string; amount: number; currency: string; reused: boolean }>("/payments/initiate", { method: "POST", body: { orderId } });
-export interface VerifiedResult { state: ResultState; payment: Payment; order: { id: string; batchTitle: string; quantityKg: number; amount: number; status: OrderStatus; paymentState: string } | null; gateway: { configured: boolean; mode: "sandbox" } }
+export interface VerifiedResult { state: ResultState; payment: Payment; order: { id: string; batchTitle: string; quantityKg: number; amount: number; status: OrderStatus; paymentState: string } | null; gateway: { configured: boolean; mode: "sandbox" }; /** Outcome of asking the gateway just now. "unreachable" = could not ask (never a failure). */ reconcile?: "settled" | "pending" | "unverified" | "unreachable" }
 export const verifyPayment = (transactionId: string, signal?: S) => request<VerifiedResult>(`/payments/verify/${encodeURIComponent(transactionId)}`, { signal });
 
 /* ---------------------------------- operator ---------------------------------- */
@@ -61,9 +61,12 @@ export interface CropInput { name: string; category: CropCategory; image: string
 export const createCrop = (c: CropInput) => request<Crop>("/crops", { method: "POST", body: c });
 export const updateCrop = (id: string, c: Partial<CropInput>) => request<Crop>(`/crops/${id}`, { method: "PATCH", body: c });
 export const deleteCrop = (id: string) => request<{ deleted: boolean }>(`/crops/${id}`, { method: "DELETE" });
-export interface AdminPayments extends Paged<Payment> { validRevenue: number; verifiedRevenue: number; demoRevenue: number; needsReconciliation: number }
+export interface AdminPayments extends Paged<Payment> { validRevenue: number; verifiedRevenue: number; demoRevenue: number; needsReconciliation: number; heldForReview: number }
 export const listAdminPayments = (q: { status?: string; q?: string; page?: number; perPage?: number } = {}, signal?: S) => request<AdminPayments>("/admin/payments", { query: { perPage: 20, ...q }, signal });
-export const reconcileRefund = (id: string, refundRef: string, note?: string) => request<Payment>(`/admin/payments/${id}/reconcile-refund`, { method: "POST", body: { refundRef, note } });
+/** mode "record": store an admin-typed reference (manual, NOT gateway evidence). mode "verify": ask the gateway; only it can mark a refund completed. */
+export const reconcileRefund = (id: string, b: { mode: "record" | "verify"; refundRef?: string; note?: string }) => request<Payment>(`/admin/payments/${id}/reconcile-refund`, { method: "POST", body: b });
+export const decideHeldPayment = (id: string, decision: "release" | "refund") => request<{ payment: Payment }>(`/admin/payments/${id}/risk-decision`, { method: "POST", body: { decision } });
+export const reconcilePendingPayments = () => request<{ examined: number; changed: number; settled: number; pending: number; unverified: number; unreachable: number }>("/admin/payments/reconcile-pending", { method: "POST", body: {} });
 
 /* ----------------------------- AI assistant / uploads ------------------------- */
 export interface AssistantReply { reply: string | null; aiGenerated: boolean; model: string | null; batches: Batch[]; notice: string; error?: { code: string; message: string } }

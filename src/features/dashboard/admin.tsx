@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Boxes, CircleDollarSign, Leaf, Plus, ShieldQuestion, Sprout, Users } from "lucide-react";
+import { BadgeCheck, Boxes, CircleDollarSign, Leaf, Plus, RefreshCw, ShieldQuestion, Sprout, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -18,11 +18,12 @@ import { ImageUpload } from "@/components/ui/ImageUpload";
 import { Pager } from "@/components/ui/Pager";
 import { RowMenu } from "@/components/ui/RowMenu";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { FinanceNote, MONEY } from "@/components/dashboard/FinanceNote";
 import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState } from "@/components/ui/States";
 import { useAsync } from "@/hooks/useAsync";
 import { useSession } from "@/hooks/useSession";
-import { adminAnalytics, adminDashboard, createCrop, deleteCrop, listAdminBatches, listAdminPayments, listAdminUsers, listCrops, reconcileRefund, setBatchStatus, setOperatorVerified, setUserRole, setUserStatus, updateCrop, type CropInput } from "@/lib/data";
+import { adminAnalytics, adminDashboard, createCrop, decideHeldPayment, deleteCrop, listAdminBatches, listAdminPayments, listAdminUsers, listCrops, reconcilePendingPayments, reconcileRefund, setBatchStatus, setOperatorVerified, setUserRole, setUserStatus, updateCrop, type CropInput } from "@/lib/data";
 import { CATEGORIES } from "@/lib/categories";
 import { formatBDT, formatDate, formatDateTime } from "@/lib/format";
 import { ApiError } from "@/lib/http";
@@ -38,7 +39,7 @@ export function AdminOverview() {
   const { state, retry } = useAsync(async (s) => { const [d, a] = await Promise.all([adminDashboard(s), adminAnalytics(6, s)]); return { d, a }; }, []);
   return (
     <>
-      <DashboardHeader title="Platform overview" description="Users, operators, batches and revenue — computed live from MongoDB." />
+      <DashboardHeader title="Platform overview" description="Users, operators, batches and sandbox payment totals — computed live from MongoDB." />
       <Loadable state={state} retry={retry}>{({ d: { stats }, a }) => (
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-6">
@@ -47,9 +48,10 @@ export function AdminOverview() {
             <StatCard label="Awaiting Verification" value={stats.pendingVerification} hint="Operators to review" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Batches" value={stats.totalBatches} icon={<Boxes className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Orders" value={stats.totalOrders} icon={<Boxes className="h-4 w-4" aria-hidden />} />
-            <StatCard label="Verified Revenue" value={formatBDT(stats.validRevenue)} hint={stats.demoRevenue > 0 ? `+ ${formatBDT(stats.demoRevenue)} demo data (excluded)` : "Gateway-verified payments"} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
+            <StatCard label={MONEY.revenue} value={formatBDT(stats.validRevenue)} hint={stats.demoRevenue > 0 ? `${MONEY.demo(formatBDT(stats.demoRevenue))}, excluded` : MONEY.revenueHint} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
           </div>
           {stats.needsReconciliation > 0 && <p role="status" className="rounded-xl border border-amber/40 bg-amber-soft px-4 py-3 text-sm font-semibold text-amber-ink">{stats.needsReconciliation} payment{stats.needsReconciliation === 1 ? "" : "s"} need refund reconciliation — see Transactions.</p>}
+          <FinanceNote />
           <AdminCharts data={a} />
         </div>
       )}</Loadable>
@@ -186,6 +188,7 @@ export function AdminUsers() {
       </Toolbar>
       <Loadable state={state} retry={retry} stats={false}>{(res) => (
         <>
+          <FinanceNote className="mb-4 max-w-3xl" />
           <DataTable caption="Users" columns={cols} rows={res.items} rowKey={(u) => u.id} empty={<EmptyState title="No users found" description="Try another role filter or search." />} />
           <Pager page={res.page} pageCount={res.pageCount} total={res.total} onPage={setPage} noun="users" />
         </>
@@ -254,6 +257,8 @@ export function AdminTransactions() {
   const [page, setPage] = useState(1);
   const [rec, setRec] = useState<Payment | null>(null);
   const [ref, setRef] = useState(""), [refErr, setRefErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [risk, setRisk] = useState<{ p: Payment; decision: "release" | "refund" } | null>(null);
   const { state, retry, reload } = useAsync((s) => listAdminPayments({ status: f === "all" ? undefined : f, q: dq || undefined, page, perPage: 10 }, s), [f, dq, page]);
   const cols: Column<Payment>[] = [
     { key: "tx", header: "Transaction ID", primary: true, cell: (p) => <code className="text-xs font-bold">{p.transactionId}</code> },
@@ -263,35 +268,62 @@ export function AdminTransactions() {
     { key: "a", header: "Amount", cell: (p) => <strong>{formatBDT(p.amount)} <span className="text-meta font-normal text-muted">{p.currency ?? "BDT"}</span></strong> },
     { key: "s", header: "State", cell: (p) => <PaymentBadges p={p} /> },
     { key: "d", header: "Date", cell: (p) => formatDateTime(p.paidAt) },
-    { key: "r", header: "Reconcile", cell: (p) => p.refundStatus === "pending" && !p.synthetic ? <Button size="sm" variant="secondary" onClick={() => { setRec(p); setRef(""); setRefErr(null); }}>Record refund</Button> : <span className="text-muted" aria-label="Nothing to reconcile">—</span> },
+    { key: "r", header: "Reconcile", cell: (p) => {
+      if (p.synthetic) return <span className="text-muted" aria-label="Nothing to reconcile">—</span>;
+      if (p.status === "VALID" && p.allocation === "held") return <span className="flex flex-wrap gap-1.5"><Button size="sm" variant="secondary" onClick={() => setRisk({ p, decision: "release" })}>Release order</Button><Button size="sm" variant="secondary" onClick={() => setRisk({ p, decision: "refund" })}>Require refund</Button></span>;
+      if (p.refundStatus === "pending" || p.refundStatus === "recorded") return <Button size="sm" variant="secondary" onClick={() => { setRec(p); setRef(p.refundRef ?? ""); setRefErr(null); }}>{p.refundStatus === "recorded" ? "Verify with gateway" : "Reconcile refund"}</Button>;
+      return <span className="text-muted" aria-label="Nothing to reconcile">—</span>;
+    } },
   ];
   return (
     <>
-      <DashboardHeader title="Transactions" description="Payment records reported by the gateway. Administrators cannot create or alter gateway results — only record a completed refund." />
+      <DashboardHeader title="Transactions" description="Payment records reported by the gateway. Administrators cannot create or alter gateway results. A refund counts as completed only when the gateway itself confirms it." />
       <Loadable state={state} retry={retry} stats={false}>{(res) => (
         <>
-          <div className="mb-5 grid max-w-3xl gap-3 sm:grid-cols-3">
-            <StatCard label="Verified revenue" value={formatBDT(res.verifiedRevenue)} hint="Sandbox/live, allocated, not refunded" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
-            <StatCard label="Demo data (excluded)" value={formatBDT(res.demoRevenue)} hint="Seeded synthetic records" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} />
-            <StatCard label="Needs reconciliation" value={res.needsReconciliation} hint="Refund pending, non-synthetic" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
+          <div className="mb-5 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard label={MONEY.revenue} value={formatBDT(res.verifiedRevenue)} hint="Verified sandbox test payments, applied to an order, not refunded" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
+            <StatCard label="Seeded demo records" value={formatBDT(res.demoRevenue)} hint="Synthetic, never counted as revenue" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} />
+            <StatCard label="Needs reconciliation" value={res.needsReconciliation} hint="Refund required or recorded but not gateway-verified" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
+            <StatCard label="Held for risk review" value={res.heldForReview} hint="Captured, order not confirmed" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
           </div>
           <Toolbar>
             <FilterTabs label="Filter by payment status" value={f} onChange={(v) => { setF(v); setPage(1); }} options={[{ value: "all", label: "All" }, { value: "VALID", label: "VALID" }, { value: "FAILED", label: "FAILED" }, { value: "CANCELLED", label: "CANCELLED" }]} />
+            <Button size="sm" variant="secondary" disabled={busy} onClick={async () => {
+              setBusy(true);
+              try { const r = await reconcilePendingPayments(); toast.success(r.examined === 0 ? "Nothing was waiting to be re-checked." : `Re-checked ${r.examined}: ${r.settled} settled, ${r.pending} still pending, ${r.unreachable} could not reach the gateway.`); reload(); } catch (e) { toast.error(msg(e, "Could not re-check pending payments.")); } finally { setBusy(false); }
+            }}><RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />Re-check pending payments</Button>
             <input type="search" aria-label="Search by transaction id" placeholder="Search transaction ID" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className={`${toolbarControl} sm:max-w-xs`} />
           </Toolbar>
           <DataTable caption="Transactions" columns={cols} rows={res.items} rowKey={(p) => p.id} empty={<EmptyState title="No transactions match" action={<button onClick={() => { setF("all"); setQ(""); }} className={buttonStyles("secondary")}>Clear filters</button>} />} />
           <Pager page={res.page} pageCount={res.pageCount} total={res.total} onPage={setPage} noun="transactions" />
         </>
       )}</Loadable>
-      <Dialog open={!!rec} onClose={() => setRec(null)} title="Record a completed refund" description={rec ? `Transaction ${rec.transactionId} — ${formatBDT(rec.amount)}` : ""}
-        footer={<><Button variant="secondary" onClick={() => setRec(null)}>Cancel</Button><Button onClick={async () => {
-          if (!rec) return;
-          if (!/^[A-Za-z0-9._-]{6,80}$/.test(ref.trim())) return setRefErr("Enter the gateway refund reference (6–80 letters, digits, . _ -).");
-          try { await reconcileRefund(rec.id, ref.trim()); toast.success("Refund recorded."); setRec(null); reload(); } catch (e) { setRefErr(msg(e, "Could not record the refund.")); }
-        }}>Record refund</Button></>}>
-        <p className="mb-4 text-sm text-muted">Only record a refund that has <strong className="text-ink">already been completed</strong> with the payment gateway. The reference is kept in the audit trail. This does not move any money.</p>
-        <TextInput label="Gateway refund reference" value={ref} onChange={(e) => { setRef(e.target.value); setRefErr(null); }} error={refErr ?? undefined} required />
+      <Dialog open={!!rec} onClose={() => setRec(null)} title="Reconcile refund" description={rec ? `Transaction ${rec.transactionId} — ${formatBDT(rec.amount)}` : ""}
+        footer={<>
+          <Button variant="secondary" onClick={() => setRec(null)}>Close</Button>
+          {rec?.refundStatus === "pending" && <Button variant="secondary" disabled={busy} onClick={async () => {
+            if (!rec) return;
+            if (!/^[A-Za-z0-9._-]{6,80}$/.test(ref.trim())) return setRefErr("Enter the refund reference (6–80 letters, digits, . _ -).");
+            setBusy(true);
+            try { await reconcileRefund(rec.id, { mode: "record", refundRef: ref.trim() }); toast.success("Reference saved. The refund is NOT gateway-verified yet."); setRec(null); reload(); } catch (e) { setRefErr(msg(e, "Could not save the reference.")); } finally { setBusy(false); }
+          }}>Save reference only</Button>}
+          <Button disabled={busy} onClick={async () => {
+            if (!rec) return;
+            if (rec.refundStatus === "pending" && !/^[A-Za-z0-9._-]{6,80}$/.test(ref.trim())) return setRefErr("Enter the refund reference issued by the gateway (6–80 letters, digits, . _ -).");
+            setBusy(true);
+            try { await reconcileRefund(rec.id, { mode: "verify", ...(rec.refundStatus === "pending" ? { refundRef: ref.trim() } : {}) }); toast.success("The gateway confirmed this refund."); setRec(null); reload(); } catch (e) { setRefErr(msg(e, "The gateway could not confirm this refund.")); } finally { setBusy(false); }
+          }}>Verify with gateway</Button>
+        </>}>
+        <p className="mb-2 text-sm text-muted"><strong className="text-ink">Refund required.</strong> The refund itself is performed in the gateway merchant panel; KrishiHaat never moves money.</p>
+        <p className="mb-4 text-sm text-muted">A reference you type is kept in the audit trail but is <strong className="text-ink">not gateway evidence</strong>. A refund is shown as complete only after <em>Verify with gateway</em> asks the gateway and it reports the refund as done for this transaction.</p>
+        <TextInput label="Gateway refund reference" value={ref} onChange={(e) => { setRef(e.target.value); setRefErr(null); }} error={refErr ?? undefined} readOnly={rec?.refundStatus === "recorded"} required />
       </Dialog>
+      <ConfirmDialog open={!!risk} onClose={() => setRisk(null)} danger={risk?.decision === "refund"} confirmLabel={risk?.decision === "refund" ? "Require refund" : "Release order"}
+        title={risk?.decision === "refund" ? "Require a refund for this risky payment?" : "Release this risk-flagged payment to the order?"}
+        description={risk ? `Transaction ${risk.p.transactionId} — ${formatBDT(risk.p.amount)}` : ""}
+        onConfirm={async () => { if (!risk) return; try { await decideHeldPayment(risk.p.id, risk.decision); toast.success(risk.decision === "release" ? "Order confirmed." : "Order cancelled; a refund is now required."); reload(); } catch (e) { toast.error(msg(e, "Could not apply that decision.")); } }}>
+        <p className="text-sm text-muted">{risk?.decision === "release" ? "The gateway flagged this capture as risky. Releasing allocates the stock and confirms the order, as if the payment had cleared normally." : "The order is cancelled, no stock is allocated and the payment is marked refund required. Money is returned in the gateway merchant panel."}</p>
+      </ConfirmDialog>
     </>
   );
 }

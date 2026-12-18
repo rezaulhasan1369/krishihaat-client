@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DashboardHeader, ThumbCell } from "@/components/dashboard/parts";
+import { FinanceNote, MONEY } from "@/components/dashboard/FinanceNote";
 import { Loadable } from "@/components/dashboard/Loadable";
 import { StatusBadge } from "@/components/ui/Badge";
 import { Button, buttonStyles } from "@/components/ui/Button";
@@ -61,8 +62,9 @@ export function OperatorOverview() {
             <StatCard label="Open Batches" value={stats.openBatches} icon={<ShoppingBasket className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Kg Sold" value={`${stats.kgSold} kg`} icon={<Scale className="h-4 w-4" aria-hidden />} />
             <StatCard label="Pending Orders" value={stats.pendingOrders} hint="Awaiting buyer payment" icon={<ShoppingBasket className="h-4 w-4" aria-hidden />} />
-            <StatCard label="Verified Revenue" value={formatBDT(stats.revenue)} hint={stats.demoRevenue > 0 ? `+ ${formatBDT(stats.demoRevenue)} demo data (not real payments)` : "Gateway-verified payments"} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
+            <StatCard label={MONEY.revenue} value={formatBDT(stats.revenue)} hint={stats.demoRevenue > 0 ? MONEY.demo(formatBDT(stats.demoRevenue)) : MONEY.revenueHint} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
           </div>
+          <FinanceNote />
           <section aria-labelledby="rb-h">
             <div className="mb-3 flex items-center justify-between"><h2 id="rb-h" className="text-h3">Recent harvest batches</h2><Link href="/dashboard/operator/my-batches" className={buttonStyles("ghost", "sm")}>All batches</Link></div>
             <DataTable caption="Recent batches" columns={batchColumns()} rows={recentBatches} rowKey={(b) => b.id}
