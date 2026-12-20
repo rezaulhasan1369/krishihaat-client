@@ -52,7 +52,7 @@ export function InfraStatusPanel() {
       >
         {checking ? "Checking..." : "Refresh status"}
       </button>
-      <p className="mt-4 break-all text-xs opacity-50">API: {API_BASE_URL || "not configured"}</p>
+      <p className="mt-4 break-all text-xs opacity-50">API endpoint: {API_BASE_URL || "same-origin proxy (/api)"}</p>
     </main>
   );
 }

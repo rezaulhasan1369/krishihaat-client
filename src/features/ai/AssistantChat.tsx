@@ -59,7 +59,7 @@ export function AssistantChat() {
       setMsgs((m) => [...m.filter((x) => !(x.role === "assistant" && x.kind === "error" && x.retryOf === prompt)), next]);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
-      const t = e instanceof ApiError && e.status === 429 ? "You are sending messages too quickly. Please wait a moment and retry." : e instanceof ApiError && e.status === 400 ? e.message : "Could not reach the assistant. Check your connection and retry.";
+      const t = e instanceof ApiError && e.status === 429 ? "You are sending messages too quickly. Please wait a moment and retry." : e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 404 ? e.message : "Could not reach the assistant. Check your connection and retry.";
       setMsgs((m) => [...m.filter((x) => !(x.role === "assistant" && x.kind === "error" && x.retryOf === prompt)), { id: idRef.current++, role: "assistant", kind: "error", retryOf: prompt, text: t }]);
     } finally { setThinking(false); }
   };
