@@ -40,7 +40,7 @@ let noSessionUntil = 0;
 export type SessionProbe = "unknown" | "session" | "anonymous" | "unreachable";
 let probe: SessionProbe = "unknown";
 export const sessionProbe = (): SessionProbe => probe;
-const JWT_SHAPE = /^eyJ[w-]+.[w-]+.[w-]+$/;
+const JWT_SHAPE = /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/;
 export const clearJwt = () => { jwt = null; };
 /** Call after a successful sign-in / sign-up so the next request asks the server for a token instead of trusting the "anonymous" memory. */
 export const sessionEstablished = () => { noSessionUntil = 0; };

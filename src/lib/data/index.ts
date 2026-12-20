@@ -3,7 +3,7 @@
  * Search, filtering, sorting and pagination are done by MongoDB on the server; nothing here synthesises data or falls back to fixtures.
  */
 import { API_BASE_URL } from "@/lib/config";
-import { ApiError, apiUrl, authHeader, request } from "@/lib/http";
+import { ApiError, apiUrl, authHeader, clearJwt, ensureJwt, request } from "@/lib/http";
 import type { AppUser, Batch, BatchStatus, Crop, CropCategory, Order, OrderStatus, Payment, ResultState, Role } from "@/types/domain";
 
 export type BatchSort = "price-asc" | "price-desc" | "date-asc";
@@ -110,25 +110,32 @@ export async function downloadInvoice(orderId: string): Promise<{ filename: stri
   return { filename };
 }
 
-/** Uploads raw image bytes (validated again on the server by content) and returns the hosted https URL. Reports progress. */
+/** Uploads raw image bytes (validated again on the server by content) and returns the hosted https URL. Reports progress. Sends the session JWT as a bearer token (renewed once on a 401). */
 export function uploadImage(file: File, kind: "batch" | "crop" | "profile", onProgress?: (pct: number) => void, signal?: AbortSignal): Promise<{ url: string }> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `/api/uploads/image?kind=${kind}`);
-    xhr.withCredentials = true;
-    xhr.setRequestHeader("Content-Type", file.type);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
-    xhr.onerror = () => reject(Object.assign(new Error("Can't reach the server. Check your connection and try again."), { code: "NETWORK" }));
-    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
-    xhr.onload = () => {
-      let j: { success?: boolean; data?: { url: string }; error?: { message?: string; code?: string } } | null = null;
-      try { j = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
-      if (xhr.status >= 200 && xhr.status < 300 && j?.success && j.data?.url) resolve(j.data);
-      else reject(Object.assign(new Error(j?.error?.message ?? `Upload failed (${xhr.status}).`), { code: j?.error?.code, status: xhr.status }));
-    };
-    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(file);
+  const attempt = (renewed: boolean): Promise<{ url: string }> => new Promise((resolve, reject) => {
+    void (async () => {
+      if (renewed) clearJwt();
+      const auth = renewed ? ((await ensureJwt(true)) ? await authHeader() : {}) : await authHeader();
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `/api/uploads/image?kind=${kind}`);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader("Content-Type", file.type);
+      for (const [k, v] of Object.entries(auth)) xhr.setRequestHeader(k, v);
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(Math.round((e.loaded / e.total) * 100));
+      xhr.onerror = () => reject(Object.assign(new Error("Can't reach the server. Check your connection and try again."), { code: "NETWORK" }));
+      xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+      xhr.onload = () => {
+        let j: { success?: boolean; data?: { url: string }; error?: { message?: string; code?: string } } | null = null;
+        try { j = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
+        if (xhr.status >= 200 && xhr.status < 300 && j?.success && j.data?.url) resolve(j.data);
+        else if (xhr.status === 401 && !renewed) attempt(true).then(resolve, reject); // the token may simply have expired: renew once, nothing was stored on a 401
+        else reject(Object.assign(new Error(j?.error?.message ?? `Upload failed (${xhr.status}).`), { code: j?.error?.code, status: xhr.status }));
+      };
+      signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+      xhr.send(file);
+    })();
   });
+  return attempt(false);
 }
 
 /* ------------------------------ authentication (Better Auth) ------------------ */
