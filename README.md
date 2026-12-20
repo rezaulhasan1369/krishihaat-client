@@ -43,14 +43,15 @@ npm run lint && npx tsc --noEmit && npm run build
 | Name | Purpose |
 |---|---|
 | `API_ORIGIN` | server-only backend origin the `/api` proxy forwards to |
-| `NEXT_PUBLIC_API_BASE_URL` | leave empty for the same-origin proxy (recommended) |
+| `NEXT_PUBLIC_API_BASE_URL` | leave **empty** (same-origin proxy). On Vercel it is ignored unless `ALLOW_CROSS_ORIGIN_API=1`, and a Vercel build without `API_ORIGIN` fails |
 | `NEXT_PUBLIC_SITE_URL` | canonical site URL for metadata |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | public contact address |
+| `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_CONTACT_PHONE`, `NEXT_PUBLIC_CONTACT_ADDRESS` | public contact details shown in the footer (each hidden when unset; set only owner-approved values) |
+| `NEXT_PUBLIC_SOCIAL_X`, `_FACEBOOK`, `_YOUTUBE`, `_LINKEDIN`, `_INSTAGRAM`, `_GITHUB` | full https profile URLs on the matching platform; an unset or non-matching URL renders nothing (GitHub defaults to this project's repository) |
 
 No secret is ever exposed through `NEXT_PUBLIC_*`. Provider credentials (Google, SSLCommerz, Gemini, ImgBB) live only in the backend.
 
 ## Roles and authentication
-Better Auth (in the backend) provides email/password registration and login; the browser keeps a first-party session cookie through the same-origin proxy and the API authorises every request on the server. Roles: **buyer** (`user`), **operator** (admin verification required before creating batches) and **admin**. Route guards in the client only improve navigation; the API is the authority. The database has five application collections (users, crops, batches, orders, payments) — see the server README.
+Better Auth (in the backend) provides email/password registration and login; the browser keeps a first-party session cookie through the same-origin proxy, which is used only to establish the session and to mint a short-lived, session-bound bearer JWT (`GET /api/auth/token`). The JWT lives in memory only and is sent as `Authorization: Bearer` on every business API call; the API accepts nothing else on those routes and authorises every request on the server. Roles: **buyer** (`user`), **operator** (admin verification required before creating batches) and **admin**. Route guards in the client only improve navigation; the API is the authority. The database has five application collections (users, crops, batches, orders, payments) — see the server README.
 
 ## Evaluator access
 The rubric asks for evaluator logins; **no password is stored in this repository.** The Admin, Verified Operator and Buyer accounts and passwords are listed in the submission form (and created with the backend's `scripts/create-evaluator-accounts.ts`, see the server README). They are ordinary accounts (no bypass); email/password sign-in works without Google. Pay with the SSLCommerz **Sandbox** test instruments only; no real money is involved.

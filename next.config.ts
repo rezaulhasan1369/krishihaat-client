@@ -7,8 +7,23 @@ import type { NextConfig } from "next";
  */
 const API_ORIGIN = (process.env.API_ORIGIN ?? (process.env.NODE_ENV === "production" ? "" : "http://localhost:5000")).replace(/\/+$/, "");
 
+/**
+ * Production architecture = SAME-ORIGIN PROXY: the browser only ever calls /api/* on this site and Next.js forwards it to API_ORIGIN
+ * (first-party Better Auth cookie, no CORS, API origin kept out of the bundle).
+ * A leftover NEXT_PUBLIC_API_BASE_URL (the older direct cross-origin mode) would silently bypass that proxy, because NEXT_PUBLIC_ values are
+ * inlined into the browser bundle at build time. So on Vercel it is IGNORED (forced empty) unless ALLOW_CROSS_ORIGIN_API=1 is set on purpose,
+ * and a Vercel build without API_ORIGIN fails loudly instead of shipping a site whose /api calls go nowhere.
+ * Local development is untouched (.env.local may still use direct mode).
+ */
+const ON_VERCEL = !!process.env.VERCEL;
+const ALLOW_CROSS_ORIGIN = process.env.ALLOW_CROSS_ORIGIN_API === "1";
+const STALE_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").trim();
+if (ON_VERCEL && !API_ORIGIN) throw new Error("API_ORIGIN is not set for this Vercel environment. Set it to the KrishiHaat API origin (https://…) so /api/* can be proxied.");
+if (ON_VERCEL && STALE_BASE && !ALLOW_CROSS_ORIGIN) console.warn("[krishihaat] NEXT_PUBLIC_API_BASE_URL is set on Vercel but is IGNORED: the same-origin /api proxy (API_ORIGIN) is the supported architecture. Remove the variable.");
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  env: ON_VERCEL && !ALLOW_CROSS_ORIGIN ? { NEXT_PUBLIC_API_BASE_URL: "" } : {},
   turbopack: {
     rules: {
       "*.css": {
