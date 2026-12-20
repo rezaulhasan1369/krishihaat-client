@@ -20,7 +20,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 
 export default async function BatchesPage({ searchParams }: { searchParams: SP }) {
   const raw = await searchParams;
-  const q = one(raw.q), category = one(raw.category), district = one(raw.district);
+  const q = one(raw.search) || one(raw.q), category = one(raw.category), district = one(raw.district);
   const sort = (["price-asc", "price-desc", "date-asc"].includes(one(raw.sort)) ? one(raw.sort) : "date-asc") as BatchSort;
   // Search, filter, sort and pagination all happen in MongoDB; the URL is the single source of truth for the current state.
   const result = await listBatches({ q: q.slice(0, 80), category, district, sort, page: Math.max(1, Number(one(raw.page)) || 1) });
@@ -28,11 +28,11 @@ export default async function BatchesPage({ searchParams }: { searchParams: SP }
 
   const href = (patch: Record<string, string | number>) => {
     const p = new URLSearchParams();
-    const merged: Record<string, string | number> = { q, category, district, sort: sort === "date-asc" ? "" : sort, ...patch };
+    const merged: Record<string, string | number> = { search: q, category, district, sort: sort === "date-asc" ? "" : sort, ...patch };
     Object.entries(merged).forEach(([k, v]) => { if (v !== "" && v !== undefined && !(k === "page" && v === 1)) p.set(k, String(v)); });
     return `/batches${p.size ? `?${p}` : ""}`;
   };
-  const chips = [q && { label: `Search: “${q}”`, clear: href({ q: "", page: 1 }) }, category && { label: category, clear: href({ category: "", page: 1 }) }, district && { label: district, clear: href({ district: "", page: 1 }) }].filter(Boolean) as { label: string; clear: string }[];
+  const chips = [q && { label: `Search: “${q}”`, clear: href({ search: "", page: 1 }) }, category && { label: category, clear: href({ category: "", page: 1 }) }, district && { label: district, clear: href({ district: "", page: 1 }) }].filter(Boolean) as { label: string; clear: string }[];
 
   return (
     <div className="container-page py-10 sm:py-14">
