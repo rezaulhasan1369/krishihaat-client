@@ -252,14 +252,16 @@ export function AdminTransactions() {
   const [risk, setRisk] = useState<{ p: Payment; decision: "release" | "refund" } | null>(null);
   const { state, retry, reload } = useAsync((s) => listAdminPayments({ status: f === "all" ? undefined : f, q: dq || undefined, page, perPage: 10 }, s), [f, dq, page]);
   const cols: Column<Payment>[] = [
-    { key: "tx", header: "Transaction ID", primary: true, cell: (p) => <code className="text-xs font-bold">{p.transactionId}</code> },
-    { key: "o", header: "Order", cell: (p) => <code className="text-xs">{p.orderId.slice(-8)}</code> },
-    { key: "b", header: "Buyer", cell: (p) => p.buyerName },
-    { key: "op", header: "Operator", cell: (p) => p.operatorName },
+    // Required columns, in the order the assignment specifies: Transaction ID | Buyer | Operator | Crop | Amount | Method | Status | Date
+    { key: "tx", header: "Transaction ID", primary: true, cell: (p) => <><code className="text-xs font-bold">{p.transactionId}</code><span className="block text-meta text-muted">Order …{p.orderId.slice(-8)}</span></> },
+    { key: "b", header: "Buyer", cell: (p) => p.buyerName || "—" },
+    { key: "op", header: "Operator", cell: (p) => p.operatorName || "—" },
+    { key: "c", header: "Crop", cell: (p) => p.cropName || "—" },
     { key: "a", header: "Amount", cell: (p) => <strong>{formatBDT(p.amount)} <span className="text-meta font-normal text-muted">{p.currency ?? "BDT"}</span></strong> },
-    { key: "s", header: "State", cell: (p) => <PaymentBadges p={p} /> },
+    { key: "m", header: "Method", cell: (p) => p.method ? p.method : <span className="text-muted">—</span> },
+    { key: "s", header: "Status", cell: (p) => <PaymentBadges p={p} /> },
     { key: "d", header: "Date", cell: (p) => formatDateTime(p.paidAt) },
-    { key: "r", header: "Reconcile", cell: (p) => {
+    { key: "r", header: "Action", cell: (p) => {
       if (p.synthetic) return <span className="text-muted" aria-label="Nothing to reconcile">—</span>;
       if (p.status === "VALID" && p.allocation === "held") return <span className="flex flex-wrap gap-1.5"><Button size="sm" variant="secondary" onClick={() => setRisk({ p, decision: "release" })}>Release order</Button><Button size="sm" variant="secondary" onClick={() => setRisk({ p, decision: "refund" })}>Require refund</Button></span>;
       if (p.refundStatus === "pending" || p.refundStatus === "recorded") return <Button size="sm" variant="secondary" onClick={() => { setRec(p); setRef(p.refundRef ?? ""); setRefErr(null); }}>{p.refundStatus === "recorded" ? "Verify with gateway" : "Reconcile refund"}</Button>;
@@ -273,7 +275,7 @@ export function AdminTransactions() {
         <>
           <FinanceNote className="mb-4 max-w-3xl" />
           <div className="mb-5 grid max-w-4xl gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label={MONEY.revenue} value={formatBDT(res.verifiedRevenue)} hint="Verified sandbox test payments, applied to an order, not refunded" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
+            <StatCard label="Total valid revenue" value={formatBDT(res.verifiedRevenue)} hint="Sandbox test payments the gateway verified, applied to an order and not refunded" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
             <StatCard label="Seeded demo records" value={formatBDT(res.demoRevenue)} hint="Synthetic, never counted as revenue" icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} />
             <StatCard label="Needs reconciliation" value={res.needsReconciliation} hint="Refund required or recorded but not gateway-verified" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
             <StatCard label="Held for risk review" value={res.heldForReview} hint="Captured, order not confirmed" icon={<ShieldQuestion className="h-4 w-4" aria-hidden />} />
