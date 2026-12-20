@@ -2,12 +2,12 @@
 
 import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ApiError, SESSION_EXPIRED_EVENT, clearJwt, ensureJwt, request } from "@/lib/http";
+import { ApiError, SESSION_EXPIRED_EVENT, clearJwt, ensureJwt, request, sessionProbe } from "@/lib/http";
 import type { AppUser } from "@/types/domain";
 
 /**
- * Real session state. The source of truth is the API (GET /api/users/me, authenticated by the Better Auth cookie that the
- * same-origin proxy keeps first-party). Nothing about roles or identity is stored in localStorage or URLs; every protected API
+ * Real session state. The source of truth is the API (GET /api/users/me, authenticated by the session-bound bearer JWT that
+ * lib/http.ts mints from the first-party Better Auth cookie; the cookie itself is never a credential for business routes). Nothing about roles or identity is stored in localStorage or URLs; every protected API
  * call is re-authorised by the server regardless of what this context says.
  */
 type SessionStatus = "loading" | "authenticated" | "anonymous" | "error";
@@ -43,8 +43,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(() => {
-    inflight.current ??= request<AppUser>("/users/me")
-      .then((u) => { setExpired(false); apply(u, "authenticated"); void ensureJwt(); return u; })
+    inflight.current ??= ensureJwt(true)
+      .then((hasToken) => {
+        // No session -> no request at all (an anonymous visitor must not generate 401s). An unreachable API is not "signed out": fall through so the normal error path reports it.
+        if (!hasToken && sessionProbe() === "anonymous") return Promise.reject(new ApiError(401, "UNAUTHENTICATED", "Not signed in."));
+        return request<AppUser>("/users/me");
+      })
+      .then((u) => { setExpired(false); apply(u, "authenticated"); return u; })
       .catch((e: unknown) => {
         if (e instanceof ApiError && (e.status === 401 || e.code === "ACCOUNT_SUSPENDED" || e.status === 403)) {
           if (userRef.current) setExpired(true);

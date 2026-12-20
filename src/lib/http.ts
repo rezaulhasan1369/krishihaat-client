@@ -24,38 +24,59 @@ export class ApiError extends Error {
 
 export const SESSION_EXPIRED_EVENT = "kh:session-expired";
 type Query = Record<string, string | number | boolean | undefined | null>;
-export interface RequestOptions { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown; query?: Query; signal?: AbortSignal; timeoutMs?: number; raw?: boolean; noJwt?: boolean }
+export interface RequestOptions { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown; query?: Query; signal?: AbortSignal; timeoutMs?: number; raw?: boolean; noJwt?: boolean; /** internal: this call is already the one retry after a token renewal */ renewed?: boolean }
 
 /**
- * Session-bound JWT (issued by GET /api/auth/token, 15 minutes). It is held in MEMORY ONLY - never in localStorage, cookies or URLs - and is
- * sent as `Authorization: Bearer` on API calls once a session is known. The HttpOnly session cookie remains the fallback, so a lost or expired
- * token never signs anyone out by itself. The server revokes the JWT the moment its session ends (logout, suspension, expiry).
+ * Session-bound JWT (issued by GET /api/auth/token, 15 minutes). The API accepts ONLY this bearer token on business routes (Challenge 2):
+ * the HttpOnly Better Auth session cookie is used solely to establish a session, to mint/renew this token (`GET /api/auth/token`) and to end
+ * the session - it is never a fallback credential. The token is held in MEMORY ONLY (never localStorage, cookies or URLs). The server revokes
+ * it the moment its session ends (logout, suspension, expiry); a 401 therefore means "sign in again" once one renewal attempt has failed.
  */
 let jwt: { token: string; exp: number } | null = null;
 let jwtInflight: Promise<void> | null = null;
-const JWT_SHAPE = /^eyJ[\w-]+\.[\w-]+\.[\w-]+$/;
+/** Anonymous visitors have no session: remember that briefly instead of asking on every public request. */
+let noSessionUntil = 0;
+/** What the last session probe found. "anonymous" is a normal answer (HTTP 200, no console error); "unreachable" means the API could not be asked. */
+export type SessionProbe = "unknown" | "session" | "anonymous" | "unreachable";
+let probe: SessionProbe = "unknown";
+export const sessionProbe = (): SessionProbe => probe;
+const JWT_SHAPE = /^eyJ[w-]+.[w-]+.[w-]+$/;
 export const clearJwt = () => { jwt = null; };
+/** Call after a successful sign-in / sign-up so the next request asks the server for a token instead of trusting the "anonymous" memory. */
+export const sessionEstablished = () => { noSessionUntil = 0; };
 const jwtExpiry = (t: string) => {
   try { return Number(JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp) * 1000; } catch { return NaN; }
 };
-/** Authorization header for callers that use fetch directly (e.g. binary downloads); empty when no session token is held. */
-export const jwtHeader = (): Record<string, string> => (typeof window !== "undefined" && jwt ? { Authorization: `Bearer ${jwt.token}` } : {});
-/** Fetches (or refreshes) the in-memory JWT. Resolves true when a usable token is held. Browser only. */
-export async function ensureJwt(): Promise<boolean> {
+/** Fetches (or renews) the in-memory JWT using the session cookie. Resolves true when a usable token is held. Browser only. */
+export async function ensureJwt(force = false): Promise<boolean> {
   if (typeof window === "undefined") return false;
-  if (jwt && jwt.exp - 60_000 > Date.now()) return true;
+  if (!force && jwt && jwt.exp - 60_000 > Date.now()) return true;
+  if (!force && !jwt && noSessionUntil > Date.now()) return false;
+  if (force) jwt = null;
   jwtInflight ??= (async () => {
     try {
-      const res = await fetch(apiUrl("/auth/token"), { cache: "no-store", credentials: API_BASE_URL ? "include" : "same-origin", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+      const init: RequestInit = { cache: "no-store", credentials: API_BASE_URL ? "include" : "same-origin", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) };
+      // 1) Is there a session? get-session answers 200 with a null body for anonymous visitors (no 401 noise in the console).
+      const sres = await fetch(apiUrl("/auth/get-session"), init);
+      const sj = sres.ok ? ((await sres.json().catch(() => null)) as { session?: unknown } | null) : null;
+      if (!sres.ok) { jwt = null; probe = "unreachable"; return; }
+      if (!sj?.session) { jwt = null; probe = "anonymous"; noSessionUntil = Date.now() + 15_000; return; }
+      // 2) A session exists: the cookie mints the bearer token that every business route requires.
+      const res = await fetch(apiUrl("/auth/token"), init);
       const j = res.ok ? ((await res.json().catch(() => null)) as { token?: string } | null) : null;
       const t = j?.token;
-      if (!t || !JWT_SHAPE.test(t)) { jwt = null; return; }
+      if (!t || !JWT_SHAPE.test(t)) { jwt = null; probe = res.status === 401 ? "anonymous" : "unreachable"; if (res.status === 401) noSessionUntil = Date.now() + 15_000; return; }
       const exp = jwtExpiry(t);
       jwt = { token: t, exp: Number.isFinite(exp) ? exp : Date.now() + 10 * 60_000 };
-    } catch { jwt = null; } finally { jwtInflight = null; }
+      probe = "session";
+    } catch { jwt = null; probe = "unreachable"; } finally { jwtInflight = null; }
   })();
   await jwtInflight;
   return !!jwt;
+}
+/** Authorization header for callers that use fetch directly (e.g. binary downloads); renews the token first. Empty when there is no session. */
+export async function authHeader(): Promise<Record<string, string>> {
+  return (await ensureJwt()) && jwt ? { Authorization: `Bearer ${jwt.token}` } : {};
 }
 
 const qs = (q?: Query) => {
@@ -83,9 +104,9 @@ export async function request<T = unknown>(path: string, o: RequestOptions = {})
   const attempts = method === "GET" ? 2 : 1;
   let last: ApiError | null = null;
   for (let i = 0; i < attempts; i++) {
-    // Attach the in-memory JWT (browser, once a session is known) to everything except the auth endpoints themselves.
-    if (typeof window !== "undefined" && !o.noJwt && !path.startsWith("/auth/") && jwt) await ensureJwt();
-    const bearer = typeof window !== "undefined" && !o.noJwt && !path.startsWith("/auth/") && jwt ? jwt.token : null;
+    // Browser: attach the session's JWT to everything except the Better Auth endpoints themselves (those use the cookie by design).
+    const useJwt = typeof window !== "undefined" && !o.noJwt && !path.startsWith("/auth/");
+    const bearer = useJwt && (await ensureJwt()) && jwt ? jwt.token : null;
     const timeout = AbortSignal.timeout(o.timeoutMs ?? 20_000);
     const signal = o.signal ? AbortSignal.any([o.signal, timeout]) : timeout;
     try {
@@ -95,13 +116,20 @@ export async function request<T = unknown>(path: string, o: RequestOptions = {})
         body: o.body === undefined ? undefined : o.body instanceof Blob ? o.body : JSON.stringify(o.body),
       });
       const json = (await res.json().catch(() => null)) as { success?: boolean; data?: T; error?: { code?: string; message?: string; details?: unknown }; message?: string; code?: string } | null;
+      if (res.ok && typeof window !== "undefined" && path.startsWith("/auth/") && method === "POST") {
+        if (path.includes("sign-out")) { clearJwt(); noSessionUntil = Date.now() + 15_000; } else sessionEstablished();
+      }
       if (res.ok && json && json.success !== false) return (o.raw ? json : json.data) as T;
       if (res.ok && o.raw) return (json ?? {}) as T;
       // Better Auth (/api/auth/*) answers with { code, message } instead of the KrishiHaat envelope.
       const code = json?.error?.code ?? json?.code ?? (res.status === 401 ? "UNAUTHENTICATED" : "HTTP_ERROR");
       const err = new ApiError(res.status, code, json?.error?.message ?? json?.message ?? (res.status >= 500 ? "The server is unavailable right now. Please try again shortly." : `Request failed (${res.status}).`), json?.error?.details);
-      // A rejected JWT must never lock out a valid cookie session: drop it and retry once with the cookie alone (401 = nothing was processed).
-      if (res.status === 401 && bearer) { clearJwt(); return request<T>(path, { ...o, noJwt: true }); }
+      // A rejected JWT is renewed once through the session cookie (it may simply have expired); if the session itself is gone the 401 stands.
+      // Nothing was processed on a 401, so retrying (even a mutation) once with the renewed token is safe.
+      if (res.status === 401 && bearer && !o.renewed) {
+        clearJwt();
+        if (await ensureJwt(true)) return request<T>(path, { ...o, renewed: true });
+      }
       if (res.status === 401 && typeof window !== "undefined" && path !== "/users/me") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
       if ([502, 503, 504].includes(res.status) && i + 1 < attempts) { last = err; await sleep(600, o.signal); continue; }
       throw err;

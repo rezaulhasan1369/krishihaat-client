@@ -3,7 +3,7 @@
  * Search, filtering, sorting and pagination are done by MongoDB on the server; nothing here synthesises data or falls back to fixtures.
  */
 import { API_BASE_URL } from "@/lib/config";
-import { ApiError, apiUrl, jwtHeader, request } from "@/lib/http";
+import { ApiError, apiUrl, authHeader, request } from "@/lib/http";
 import type { AppUser, Batch, BatchStatus, Crop, CropCategory, Order, OrderStatus, Payment, ResultState, Role } from "@/types/domain";
 
 export type BatchSort = "price-asc" | "price-desc" | "date-asc";
@@ -89,7 +89,7 @@ export const invoiceEligible = (paymentState?: string) => paymentState === "paid
 export async function downloadInvoice(orderId: string): Promise<{ filename: string }> {
   let res: Response;
   try {
-    res = await fetch(apiUrl(`/orders/${encodeURIComponent(orderId)}/invoice`), { cache: "no-store", credentials: API_BASE_URL ? "include" : "same-origin", headers: { Accept: "application/pdf", ...jwtHeader() }, signal: AbortSignal.timeout(30_000) });
+    res = await fetch(apiUrl(`/orders/${encodeURIComponent(orderId)}/invoice`), { cache: "no-store", credentials: API_BASE_URL ? "include" : "same-origin", headers: { Accept: "application/pdf", ...(await authHeader()) }, signal: AbortSignal.timeout(30_000) });
   } catch {
     throw new ApiError(0, "NETWORK", "Can't reach the server. Check your connection and try again.");
   }
