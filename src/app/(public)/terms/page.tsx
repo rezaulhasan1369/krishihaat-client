@@ -64,7 +64,7 @@ const sections: LegalSection[] = [
   {
     id: "changes", title: "Changes and contact",
     body: (<>
-      <p>These terms may change as the project evolves; the date at the top shows the latest revision. They were written for an academic project and have not been reviewed by a lawyer. Questions can be raised through the project repositories linked from the footer; the e-mail address shown there is an illustrative placeholder.</p>
+      <p>These terms may change as the project evolves; the date at the top shows the latest revision. They were written for an academic project and have not been reviewed by a lawyer. Questions can be sent to the user-support e-mail address shown on the application’s Google sign-in screen; the e-mail address in the footer is an illustrative placeholder.</p>
     </>),
   },
 ];

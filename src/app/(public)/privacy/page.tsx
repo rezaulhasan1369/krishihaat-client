@@ -7,8 +7,6 @@ export const metadata: Metadata = {
   description: "How the KrishiHaat academic demo handles account, Google sign-in, sandbox payment and assistant data.",
 };
 
-const CLIENT_REPO = "https://github.com/rezaulhasan1369/krishihaat-client";
-const SERVER_REPO = "https://github.com/rezaulhasan1369/krishihaat-server";
 
 const sections: LegalSection[] = [
   {
@@ -21,7 +19,7 @@ const sections: LegalSection[] = [
   {
     id: "who", title: "Who is responsible",
     body: (<>
-      <p>The project is maintained by its student author. The source code is public in the <a href={CLIENT_REPO} target="_blank" rel="noopener noreferrer">client repository</a> and the <a href={SERVER_REPO} target="_blank" rel="noopener noreferrer">server repository</a>; questions about this policy can be raised there. The e-mail address shown in the site footer is an illustrative placeholder and is not a monitored mailbox.</p>
+      <p>The project is maintained by its student author. For questions about this policy or your data, use the <strong>user-support e-mail address shown on this application’s Google sign-in (OAuth consent) screen</strong>: it is the contact for this project. The e-mail address shown in the site footer is an illustrative placeholder and is not a monitored mailbox.</p>
     </>),
   },
   {
@@ -89,7 +87,7 @@ const sections: LegalSection[] = [
   {
     id: "choices", title: "Your choices and retention",
     body: (<>
-      <p>You can edit your name, telephone number, address and photo on your profile page and sign out at any time. This version has <strong>no self-service account-deletion feature</strong>, and as an academic project it makes no promise of a fixed retention period; the demonstration data may be reset or removed when the project ends. To ask about your data, open an issue in the project repositories linked above.</p>
+      <p>You can edit your name, telephone number, address and photo on your profile page and sign out at any time. This version has <strong>no self-service account-deletion feature</strong>, and as an academic project it makes no promise of a fixed retention period; the demonstration data may be reset or removed when the project ends. To ask about your data, use the support e-mail address shown on the Google sign-in screen (see &ldquo;Who is responsible&rdquo;).</p>
     </>),
   },
   {

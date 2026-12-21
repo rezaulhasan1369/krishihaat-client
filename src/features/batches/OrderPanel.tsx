@@ -23,6 +23,10 @@ const unavailable: Record<string, string> = {
   cancelled: "This batch was cancelled by the operator. Paid orders move to Refund Pending.",
 };
 
+/** SSLCOMMERZ accepts transactions of 10.00 – 500000.00 BDT only (official v4 documentation); the server enforces the same range. */
+const PAYMENT_MIN_BDT = 10;
+const PAYMENT_MAX_BDT = 500000;
+
 function Summary({ qty, batch }: { qty: number; batch: Batch }) {
   const valid = qty > 0;
   const sub = valid ? qty * batch.pricePerKg : 0;
@@ -88,6 +92,7 @@ export function OrderPanel({ batch }: { batch: Batch }) {
     if (!Number.isInteger(qty) || qty < 1) err.qty = "Enter a whole number of kilograms.";
     else if (qty < batch.minOrderKg) err.qty = `The minimum order is ${batch.minOrderKg} kg.`;
     else if (qty > available) err.qty = `Only ${available} kg are still available.`;
+    else { const total = qty * batch.pricePerKg + batch.deliveryCharge; if (total < PAYMENT_MIN_BDT || total > PAYMENT_MAX_BDT) err.qty = `The order total must be between ৳${PAYMENT_MIN_BDT} and ৳${PAYMENT_MAX_BDT.toLocaleString("en-US")} (payment gateway limits); this order is ৳${total}.`; }
     if (!/^01[3-9][\d-]{8,10}$/.test(phone.replace(/\s/g, ""))) err.phone = "Enter a valid Bangladeshi mobile number, e.g. 01700-000000.";
     if (!district) err.district = "Select a delivery district.";
     if (address.trim().length < 8) err.address = "Enter the full delivery address (at least 8 characters).";

@@ -15,6 +15,8 @@ const MAX = 2 * 1024 * 1024;
 export function ImageUpload({ label = "Image", kind, value, onChange, error, required, hint }: { label?: string; kind: "batch" | "crop" | "profile"; value: string; onChange: (url: string) => void; error?: string; required?: boolean; hint?: string }) {
   const [pct, setPct] = useState<number | null>(null);
   const [localErr, setLocalErr] = useState<string | null>(null);
+  // The URL whose preview failed to load (e.g. an expired external profile picture): show the placeholder instead of a broken-image icon.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const ctl = useRef<AbortController | null>(null);
 
   const pick = async (file?: File) => {
@@ -38,9 +40,9 @@ export function ImageUpload({ label = "Image", kind, value, onChange, error, req
       {(a) => (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="relative grid h-28 w-40 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-line bg-ivory text-muted">
-            {value ? (
+            {value && failedUrl !== value ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={value} alt="Selected image preview" className="h-full w-full object-cover" />
+              <img src={value} alt="Selected image preview" referrerPolicy="no-referrer" onError={() => setFailedUrl(value)} className="h-full w-full object-cover" />
             ) : <ImagePlus className="h-7 w-7" aria-hidden />}
             {pct !== null && <div className="absolute inset-0 grid place-items-center bg-white/80" role="status"><span className="flex items-center gap-2 text-sm font-bold text-forest"><Loader2 className="h-4 w-4 animate-spin" aria-hidden />{pct}%</span></div>}
           </div>

@@ -61,10 +61,7 @@ function ProfileForm({ user }: { user: AppUser }) {
     <form onSubmit={submit} noValidate aria-busy={busy}>
       <Card className="p-5 sm:p-8">
         <div className="flex flex-col items-start gap-5 border-b border-line pb-6 sm:flex-row sm:items-start">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="Your profile photo" className="h-20 w-20 shrink-0 rounded-full object-cover" />
-          ) : <Avatar name={v.name || user.name} className="h-20 w-20 shrink-0 text-xl" />}
+          <Avatar name={v.name || user.name} photo={photo} className="h-20 w-20 shrink-0 text-xl" />
           <div className="min-w-0 flex-1">
             <p className="text-h3">{v.name || user.name}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2"><Badge tone="amber">{roleLabel[user.role]}</Badge><span className="text-sm text-muted">{user.email}</span></div>
