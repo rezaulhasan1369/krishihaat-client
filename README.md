@@ -12,8 +12,9 @@ Next.js frontend for **KrishiHaat**, a Farm-to-Home Harvest Pre-Order Platform f
 Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, Motion, Lucide, Sonner, Recharts (lazy-loaded). Node **24.x**.
 
 ## Features
-- **Public:** home, marketplace with server-side search, filters, sorting and pagination, batch details with availability handling, AI Harvest Assistant, about, credits, status, custom 404.
+- **Public:** home, marketplace with server-side search, filters, sorting and pagination, batch details with availability handling, about, credits, status, custom 404.
 - **Auth:** email/password registration and login, Google sign-in, role-aware redirects, persistent session, honest sign-out (a failed sign-out never claims success).
+- **AI Harvest Assistant:** the page is linked from the navbar and open to everyone to view; asking questions requires a signed-in buyer (anonymous visitors see a login prompt, operators/admins a buyer-only notice). Answers are Gemini-generated from public marketplace data.
 - **Buyer:** place pre-orders (whole-kilogram quantities), pay via SSLCommerz Sandbox, verified payment result pages (confirmed / failed / cancelled / duplicate / under review / refund required), order and payment history, **PDF invoice download** (Payment Success page, My Orders and Payment History; paid and refund-state orders only), profile.
 - **Operator:** add/edit/cancel/delete batches, image upload, **"Generate Description with AI"** on Add Batch (edit, regenerate, use or discard the draft; never auto-published), order and inventory overview, statistics (verification required).
 - **Admin:** operator verification, users, crops, read-only batches view, transactions (risk review, refund reconciliation, re-check pending payments), analytics charts. Admins cannot change batches; only the owning verified operator can.

@@ -5,7 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonStyles } from "@/components/ui/Button";
+import { useSession } from "@/hooks/useSession";
 import { askAssistant } from "@/lib/data";
 import { formatBDT, formatDate } from "@/lib/format";
 import { ApiError } from "@/lib/http";
@@ -31,7 +32,7 @@ function Mini({ b }: { b: Batch }) {
   );
 }
 
-export function AssistantChat() {
+function ChatPanel() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -59,7 +60,7 @@ export function AssistantChat() {
       setMsgs((m) => [...m.filter((x) => !(x.role === "assistant" && x.kind === "error" && x.retryOf === prompt)), next]);
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
-      const t = e instanceof ApiError && e.status === 429 ? "You are sending messages too quickly. Please wait a moment and retry." : e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 404 ? e.message : "Could not reach the assistant. Check your connection and retry.";
+      const t = e instanceof ApiError && e.status === 401 ? "Please log in as a buyer to use the Harvest Assistant." : e instanceof ApiError && e.status === 429 ? "You are sending messages too quickly. Please wait a moment and retry." : e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 404 ? e.message : "Could not reach the assistant. Check your connection and retry.";
       setMsgs((m) => [...m.filter((x) => !(x.role === "assistant" && x.kind === "error" && x.retryOf === prompt)), { id: idRef.current++, role: "assistant", kind: "error", retryOf: prompt, text: t }]);
     } finally { setThinking(false); }
   };
@@ -109,4 +110,32 @@ export function AssistantChat() {
       </div>
     </div>
   );
+}
+
+/** The assistant is a buyer feature (the API requires a signed-in buyer). The page stays public; anonymous visitors get a login prompt instead of a connection error. */
+export function AssistantChat() {
+  const { user, status } = useSession();
+  if (status === "anonymous" || (!user && status !== "loading")) {
+    return (
+      <div className="rounded-[1.5rem] border border-line bg-white p-8 text-center shadow-card sm:p-12" data-testid="assistant-login-prompt">
+        <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-sage-soft text-forest"><Bot className="h-6 w-6" aria-hidden /></span>
+        <h2 className="text-h3 mt-4 text-forest-deep">Log in to ask the Harvest Assistant</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-muted">The assistant is available to signed-in buyers. It only uses public marketplace listings, and answers are AI-generated.</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link href="/login?next=/ai-assistant" className={buttonStyles("primary", "md")}>Login</Link>
+          <Link href="/register" className={buttonStyles("secondary", "md")}>Create a buyer account</Link>
+        </div>
+      </div>
+    );
+  }
+  if (user && user.role !== "user") {
+    return (
+      <div className="rounded-[1.5rem] border border-line bg-white p-8 text-center shadow-card sm:p-12" data-testid="assistant-role-notice">
+        <h2 className="text-h3 text-forest-deep">The Harvest Assistant is for buyer accounts</h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-muted">You are signed in as {user.role === "operator" ? "an operator" : "an administrator"}. Operators have the AI description writer on the Add Batch form.</p>
+        <div className="mt-6"><Link href="/dashboard" className={buttonStyles("primary", "md")}>Go to your dashboard</Link></div>
+      </div>
+    );
+  }
+  return <ChatPanel />;
 }
