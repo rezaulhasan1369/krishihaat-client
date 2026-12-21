@@ -50,7 +50,7 @@ export function BuyerOverview() {
         <div className="space-y-8">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard label="Total Orders" value={stats.totalOrders} icon={<ClipboardList className="h-4 w-4" aria-hidden />} />
-            <StatCard label="Active Orders" value={stats.activeOrders} hint="Pending, confirmed or dispatched" icon={<Boxes className="h-4 w-4" aria-hidden />} />
+            <StatCard label="Active Orders" value={stats.activeOrders} hint="Confirmed or dispatched (pending orders are not counted)" icon={<Boxes className="h-4 w-4" aria-hidden />} />
             <StatCard label="Total Kg Purchased" value={`${stats.totalKg} kg`} icon={<Scale className="h-4 w-4" aria-hidden />} />
             <StatCard label={MONEY.spend} value={formatBDT(stats.totalSpent)} hint={stats.demoSpent > 0 ? MONEY.demo(formatBDT(stats.demoSpent)) : MONEY.spendHint} icon={<CircleDollarSign className="h-4 w-4" aria-hidden />} accent />
           </div>
