@@ -31,7 +31,7 @@ export function Footer() {
           <Logo dark />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory/75">Rooted in trust. Grown for you. KrishiHaat connects verified farmer groups with buyers who want seasonal harvests, pre-ordered by the kilo.</p>
           <ul className="mt-5 flex flex-wrap gap-2.5" aria-label="Social links">
-            {socials.map((x) => <li key={x.key}><Social id={x.key} label={x.label} href={x.href} /></li>)}
+            {socials.map((x) => <li key={x.href}><Social id={x.key} label={x.label} href={x.href} /></li>)}
           </ul>
         </div>
         <nav aria-label="Footer quick links">
@@ -51,17 +51,21 @@ export function Footer() {
         <div>
           <h2 className="text-eyebrow text-[#E2B27A]">Contact</h2>
           <ul className="mt-4 space-y-3 text-sm">
-            {contact.email && <li className="flex gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><a href={`mailto:${contact.email}`} className="break-all hover:text-white hover:underline">{contact.email}</a></li>}
-            {contact.phone && <li className="flex gap-2.5"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><a href={contact.phoneHref} className="hover:text-white hover:underline">{contact.phone}</a></li>}
-            {contact.address && <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><address className="not-italic">{contact.address}</address></li>}
-            {!contact.email && !contact.phone && !contact.address && <li className="text-ivory/75">Contact details are published here once the project owner confirms them. Questions can be asked through the Harvest Assistant.</li>}
+            <li className="flex gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><a href={`mailto:${contact.email}`} className="break-all hover:text-white hover:underline">{contact.email}</a></li>
+            <li className="flex gap-2.5"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{contact.phoneHref ? <a href={contact.phoneHref} className="hover:text-white hover:underline">{contact.phone}</a> : <span>{contact.phone}</span>}</li>
+            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><address className="not-italic">{contact.address}</address></li>
+            {contact.illustrative && <li className="text-xs leading-relaxed text-ivory/65">Illustrative project details for this academic demo — not a real business address or support line.</li>}
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-start justify-between gap-2 py-5 text-xs text-ivory/65 sm:flex-row sm:items-center">
           <p>© {new Date().getFullYear()} KrishiHaat. Academic project – Programming Hero Assignment 10.</p>
-          <p>Harvest photography from Wikimedia Commons – <Link href="/credits" className="underline hover:text-white">image credits</Link>.</p>
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Legal and credits">
+            <li><Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link></li>
+            <li><Link href="/terms" className="underline hover:text-white">Terms of Use</Link></li>
+            <li>Photography from Wikimedia Commons – <Link href="/credits" className="underline hover:text-white">image credits</Link></li>
+          </ul>
         </div>
       </div>
     </footer>
