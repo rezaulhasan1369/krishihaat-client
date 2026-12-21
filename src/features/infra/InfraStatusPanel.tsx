@@ -35,8 +35,8 @@ export function InfraStatusPanel() {
   const { api, db, checking, refresh } = useInfraStatus();
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-5 py-10">
-      <p className="text-sm opacity-60">Assignment 10 &middot; Infrastructure Foundation</p>
-      <h1 className="mt-1 text-3xl font-bold">KrishiHaat</h1>
+      <p className="text-sm opacity-60">Live infrastructure status</p>
+      <h1 className="text-h1 mt-1">KrishiHaat</h1>
       <p className="mt-1 text-sm opacity-70">Application version: {APP_VERSION}</p>
 
       <ul className="mt-6 divide-y divide-current/15 rounded-lg border border-current/15 px-4">
@@ -52,7 +52,7 @@ export function InfraStatusPanel() {
       >
         {checking ? "Checking..." : "Refresh status"}
       </button>
-      <p className="mt-4 break-all text-xs opacity-50">API: {API_BASE_URL || "not configured"}</p>
+      <p className="mt-4 break-all text-xs opacity-50">API endpoint: {API_BASE_URL || "same-origin proxy (/api)"}</p>
     </main>
   );
 }

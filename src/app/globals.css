@@ -1,26 +1,74 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* KrishiHaat design tokens - single source of truth for colour, type and radius. */
+@theme {
+  --color-forest: #234c3d;
+  --color-forest-deep: #17382b;
+  --color-sage: #7ba16b;
+  --color-sage-soft: #e7efe3;
+  --color-amber: #c98a45;
+  --color-amber-ink: #86561f;
+  --color-amber-deep: #9a6224;
+  --color-amber-soft: #f8ecd9;
+  --color-ivory: #f7f5ef;
+  --color-ink: #202b25;
+  --color-muted: #5b6a5f;
+  --color-line: #dde5da;
+
+  --color-success: #1f7a4d;
+  --color-success-soft: #e3f3ea;
+  --color-warning: #8a5a12;
+  --color-warning-soft: #fbefd9;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #1d5fa8;
+  --color-info-soft: #e5f0fb;
+  --color-neutral: #4b5750;
+  --color-neutral-soft: #eceee9;
+  --color-disabled: #a9b3ab;
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-playfair), Georgia, serif;
+
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(23 56 43 / 0.06), 0 8px 24px -12px rgb(23 56 43 / 0.18);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@utility container-page {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (min-width: 640px) { padding-inline: 1.5rem; }
+  @media (min-width: 1024px) { padding-inline: 2rem; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html { color-scheme: light; scroll-behavior: smooth; }
+  body { background: var(--color-ivory); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+  h1, h2, h3, h4 { text-wrap: balance; }
+  :focus-visible { outline: 3px solid var(--color-amber); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--color-sage-soft); }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+/* Typography scale */
+@utility text-display { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; font-size: clamp(2.5rem, 6vw, 4.75rem); }
+@utility text-h1 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.015em; line-height: 1.1; font-size: clamp(2rem, 4vw, 3.25rem); }
+@utility text-h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; font-size: clamp(1.625rem, 3vw, 2.5rem); }
+@utility text-h3 { font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; font-size: 1.25rem; }
+@utility text-card-title { font-weight: 700; line-height: 1.3; font-size: 1.0625rem; }
+@utility text-eyebrow { font-weight: 700; font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; }
+@utility text-meta { font-size: 0.8125rem; line-height: 1.4; }
+@utility text-stat { font-weight: 800; letter-spacing: -0.02em; line-height: 1; font-size: clamp(1.5rem, 2.4vw, 2rem); }
+@utility text-table-label { font-weight: 700; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+
+/* Dialog + popover transitions (disabled automatically for reduced motion above) */
+@keyframes kh-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes kh-fade { from { opacity: 0; } to { opacity: 1; } }
+.kh-dialog[open] { animation: kh-pop 0.2s ease-out; }
+.kh-dialog[open]::backdrop { animation: kh-fade 0.2s ease-out; }
+.kh-pop { animation: kh-pop 0.15s ease-out; }
