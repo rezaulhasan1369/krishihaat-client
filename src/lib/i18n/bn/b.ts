@@ -72,7 +72,7 @@ export const b = {
   "Kilograms reserved": "সংরক্ষিত কেজি",
   "Know the field your food came from.": "আপনার খাবার কোন মাঠের, তা জানুন।",
   "KrishiHaat — “krishi” for agriculture, “haat” for the village market — is a harvest pre-order platform. Farmers plan a harvest, buyers reserve their share by the kilo, and the produce is picked for the people who asked for it.": "কৃষিহাট — “কৃষি” মানে চাষাবাদ, “হাট” মানে গ্রামের বাজার — একটি ফসল প্রি-অর্ডার প্ল্যাটফর্ম। কৃষকেরা ফসলের পরিকল্পনা করেন, ক্রেতারা কেজি হিসেবে নিজেদের অংশ সংরক্ষণ করেন, আর যাঁরা চেয়েছেন তাঁদের জন্যই ফসল তোলা হয়।",
-  "KrishiHaat home": "কৃষিহাট হোম",
+  "KrishiHaat home": "KrishiHaat – হোম",
   "KrishiHaat on {name} (opens in a new tab)": "{name}-এ কৃষিহাট (নতুন ট্যাবে খুলবে)",
   "Language": "ভাষা",
   "Language & theme": "ভাষা ও থিম",

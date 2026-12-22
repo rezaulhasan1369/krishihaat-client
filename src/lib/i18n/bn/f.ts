@@ -1,0 +1,21 @@
+/** Bangla dictionary, part F: defaults and labels found by the literal scan. */
+export const f = {
+  "Sandbox Spend": "স্যান্ডবক্স ব্যয়",
+  "Sandbox Revenue": "স্যান্ডবক্স আয়",
+  "Test payments verified with the SSLCommerz Sandbox": "SSLCommerz স্যান্ডবক্সে যাচাইকৃত পরীক্ষামূলক পেমেন্ট",
+  "Which mangoes are available for pre-order?": "কোন আম প্রি-অর্ডারের জন্য পাওয়া যাচ্ছে?",
+  "How does pre-ordering work?": "প্রি-অর্ডার কীভাবে কাজ করে?",
+  "Create batch": "ব্যাচ তৈরি করুন",
+  "Deactivate": "নিষ্ক্রিয় করুন",
+  "Activate": "সক্রিয় করুন",
+  "BDT · SSLCommerz Sandbox test payments vs seeded demo records": "টাকা · SSLCommerz স্যান্ডবক্সের পরীক্ষামূলক পেমেন্ট বনাম ডেমো রেকর্ড",
+  "BDT · SSLCommerz Sandbox test payments": "টাকা · SSLCommerz স্যান্ডবক্সের পরীক্ষামূলক পেমেন্ট",
+  "Checking": "যাচাই চলছে",
+  "Operational": "চালু আছে",
+  "Unavailable": "পাওয়া যাচ্ছে না",
+  "Error": "ত্রুটি",
+  "Download invoice": "ইনভয়েস ডাউনলোড",
+  "Frontend": "ফ্রন্টএন্ড",
+  "Backend API": "ব্যাকএন্ড এপিআই",
+  "Rendered": "রেন্ডার হয়েছে",
+} as const;

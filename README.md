@@ -11,7 +11,23 @@ Next.js frontend for **KrishiHaat**, a Farm-to-Home Harvest Pre-Order Platform f
 ## Stack
 Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, Motion, Lucide, Sonner, Recharts (lazy-loaded). Node **24.x**.
 
+### npm packages and what they are for
+| Package | Purpose |
+|---|---|
+| `next`, `react`, `react-dom` | App Router framework, rendering and the same-origin `/api` proxy |
+| `tailwindcss`, `@tailwindcss/turbopack` | styling through semantic design tokens (light and dark) |
+| `motion` | restrained reveal and transition animation (respects reduced motion) |
+| `lucide-react` | icons |
+| `sonner` | toast notifications for every user action (theme and language aware) |
+| `recharts` | admin and operator charts (lazy-loaded) |
+| `clsx` | conditional class names |
+| `typescript`, `eslint`, `eslint-config-next`, `babel-plugin-react-compiler` | type checking, linting and the React compiler (dev) |
+
+There is no UI-kit, i18n or theme library: the Bangla/English dictionary and the theme layer are small first-party modules (see below).
+
 ## Features
+- **Bangla / English and Dark / Light (Optional Features 4 and 5):** a language toggle (EN | বাং) and a theme toggle are in the navbar and the dashboard top bar. English and light are the defaults; both choices persist in cookies (`kh-lang`, `kh-theme`) that the root layout reads on the server, so the first paint is already correct (no flash, no hydration mismatch) and `<html lang>` follows the choice. The Bangla dictionary is typed: a missing Bangla entry fails the TypeScript build. Dates, numbers and ৳ amounts are locale-aware (Asia/Dhaka). Stored data (crop names, batch titles, districts, user content) is shown as stored. Privacy and Terms stay English-only and say so in Bangla mode; the invoice PDF is English-only by design (the PDF writer uses standard Latin fonts). Colours come from semantic tokens, and status is never conveyed by colour alone.
+- **Rating & Review (Optional Feature 1):** a buyer whose order is *delivered and paid* can rate it 1–5 stars with a comment from *My Orders*, then edit or delete it. The batch page lists reviews (first name and initial only, newest first, paginated) with the average and a 1–5 distribution; batch cards show the farm's average rating. Comments are plain text (never rendered as HTML).
 - **Public:** home, marketplace with server-side search, filters, sorting and pagination, batch details with availability handling, about, credits, status, custom 404, Privacy Policy and Terms pages.
 - **Auth:** email/password registration and login, Google sign-in, role-aware redirects, persistent session, honest sign-out (a failed sign-out never claims success).
 - **AI Harvest Assistant:** the page is linked from the navbar and open to everyone to view; asking questions requires a signed-in buyer (anonymous visitors see a login prompt, operators/admins a buyer-only notice). Answers are Gemini-generated from public marketplace data.
@@ -61,10 +77,13 @@ No secret is ever exposed through `NEXT_PUBLIC_*`. Provider credentials (Google,
 ## Roles and authentication
 Better Auth (in the backend) provides email/password registration and login; the browser keeps a first-party session cookie through the same-origin proxy, which is used only to establish the session and to mint a short-lived, session-bound bearer JWT (`GET /api/auth/token`). The JWT lives in memory only and is sent as `Authorization: Bearer` on every business API call; the API accepts nothing else on those routes and authorises every request on the server. Roles: **buyer** (`user`), **operator** (admin verification required before creating batches) and **admin**. Route guards in the client only improve navigation; the API is the authority. The database has five application collections (users, crops, batches, orders, payments) — see the server README.
 
+## Sandbox payment (for evaluators)
+Use the SSLCommerz **Sandbox** test card on the hosted page: Visa `4111 1111 1111 1111`, expiry `12/30`, CVV `111`, any cardholder name. The sandbox then shows a bank-simulator "OTP Page"; no OTP has to be typed there — press **Success** (**Failed** and **Success with risk** simulate those outcomes). **No real money is charged**; this is a test environment and `SSLCOMMERZ_IS_LIVE` is `false`.
+
 ## Evaluator access
 The rubric asks for evaluator logins; **no password is stored in this repository.** The Admin, Verified Operator and Buyer accounts and passwords are listed in the submission form (and created with the backend's `scripts/create-evaluator-accounts.ts`, see the server README). They are ordinary accounts (no bypass); email/password sign-in works without Google. Pay with the SSLCommerz **Sandbox** test instruments only; no real money is involved.
 
 > Evaluator accounts: `evaluator.admin@krishihaat.example` (Admin), `evaluator.operator@krishihaat.example` (verified Operator), `evaluator.buyer@krishihaat.example` (Buyer). **Passwords: provided in the submission form** (deliberately not written in a repository that may be public; current as of the 2026-12-22 rotation).
 
 ## Known limits
-Sandbox payments only; AI and image upload depend on free-tier quotas and degrade honestly (no fabricated AI text) when unavailable.
+Sandbox payments only; the footer contact details are illustrative (no real business contact) and the site is an academic demonstration; AI and image upload depend on free-tier quotas and degrade honestly (no fabricated AI text) when unavailable.
