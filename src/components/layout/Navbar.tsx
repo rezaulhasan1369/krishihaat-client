@@ -14,6 +14,42 @@ import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/cn";
 import { dashboardHome, publicLinks, roleLabel } from "@/lib/nav";
 
+/** Spec: clicking the profile image opens a dropdown with the name, a role badge, a Dashboard link and Logout. */
+function ProfileMenu({ name, photo, roleText, dashboardHref, onLogout }: { name: string; photo?: string | null; roleText: string; dashboardHref: string; onLogout: () => void }) {
+  const pathname = usePathname();
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const open = openFor === pathname; // navigating closes the menu without an effect
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpenFor(null); trigger.current?.focus(); } };
+    const onDown = (e: MouseEvent) => { if (root.current && !root.current.contains(e.target as Node)) setOpenFor(null); };
+    document.addEventListener("keydown", onKey); document.addEventListener("mousedown", onDown);
+    return () => { document.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onDown); };
+  }, [open]);
+  return (
+    <div ref={root} className="relative">
+      <button ref={trigger} type="button" onClick={() => setOpenFor(open ? null : pathname)} aria-expanded={open} aria-controls="profile-menu" aria-label={`Account menu for ${name}`}
+        className="grid place-items-center rounded-full ring-offset-2 transition hover:ring-2 hover:ring-sage focus-visible:ring-2 focus-visible:ring-forest">
+        <Avatar name={name} photo={photo} />
+      </button>
+      {open && (
+        <div id="profile-menu" className="absolute right-0 top-full z-50 mt-2 w-64 rounded-2xl border border-line bg-white p-3 shadow-xl">
+          <div className="flex items-center gap-3 border-b border-line pb-3">
+            <Avatar name={name} photo={photo} className="h-11 w-11" />
+            <div className="min-w-0 leading-tight"><p className="truncate text-sm font-bold">{name}</p><Badge tone="amber" className="mt-1">{roleText}</Badge></div>
+          </div>
+          <div className="mt-3 space-y-2">
+            <Link href={dashboardHref} className={buttonStyles("primary", "sm", "w-full")}><LayoutDashboard className="h-4 w-4" aria-hidden />Dashboard</Link>
+            <button type="button" onClick={onLogout} className={buttonStyles("secondary", "sm", "w-full")}><LogOut className="h-4 w-4" aria-hidden />Log out</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -52,14 +88,7 @@ export function Navbar() {
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
           {user ? (
-            <>
-              <div className="flex items-center gap-2.5 pr-1">
-                <Avatar name={user.name} photo={user.photo} />
-                <div className="leading-tight"><p className="max-w-36 truncate text-sm font-bold">{user.name}</p><Badge tone="amber" className="mt-0.5">{roleLabel[user.role]}</Badge></div>
-              </div>
-              <Link href={dashboardHome[user.role]} className={buttonStyles("secondary", "sm")}><LayoutDashboard className="h-4 w-4" aria-hidden />Dashboard</Link>
-              <button onClick={logout} aria-label="Log out" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-white hover:text-danger"><LogOut className="h-4 w-4" aria-hidden /></button>
-            </>
+            <ProfileMenu name={user.name} photo={user.photo} roleText={roleLabel[user.role]} dashboardHref={dashboardHome[user.role]} onLogout={logout} />
           ) : (
             <>
               <Link href="/login" className={buttonStyles("ghost", "sm")}>Login</Link>
