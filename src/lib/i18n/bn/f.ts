@@ -18,4 +18,9 @@ export const f = {
   "Frontend": "ফ্রন্টএন্ড",
   "Backend API": "ব্যাকএন্ড এপিআই",
   "Rendered": "রেন্ডার হয়েছে",
+  "batches": "টি ব্যাচ",
+  "orders": "টি অর্ডার",
+  "users": "জন ব্যবহারকারী",
+  "records": "টি রেকর্ড",
+  "← KrishiHaat home": "← কৃষিহাট হোম",
 } as const;

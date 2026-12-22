@@ -1,6 +1,7 @@
 "use client";
 
 import { useInfraStatus } from "@/hooks/useInfraStatus";
+import Link from "next/link";
 import { API_BASE_URL, APP_VERSION } from "@/lib/config";
 import type { ProbeState } from "@/lib/api";
 import { useT, useTl } from "@/providers/PrefsProvider";
@@ -38,6 +39,7 @@ export function InfraStatusPanel() {
   const { api, db, checking, refresh } = useInfraStatus();
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-5 py-10">
+      <Link href="/" className="absolute left-4 top-4 text-sm font-semibold text-forest hover:underline sm:left-8">{t("← KrishiHaat home")}</Link>
       <p className="text-sm text-muted">{t("Live infrastructure status")}</p>
       <h1 className="text-h1 mt-1">KrishiHaat</h1>
       <p className="mt-1 text-sm opacity-70">{t("Application version: {v}", { v: APP_VERSION })}</p>
