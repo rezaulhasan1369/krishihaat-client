@@ -12,12 +12,20 @@ Next.js frontend for **KrishiHaat**, a Farm-to-Home Harvest Pre-Order Platform f
 Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, Motion, Lucide, Sonner, Recharts (lazy-loaded). Node **24.x**.
 
 ## Features
-- **Public:** home, marketplace with server-side search, filters, sorting and pagination, batch details with availability handling, about, credits, status, custom 404.
+- **Public:** home, marketplace with server-side search, filters, sorting and pagination, batch details with availability handling, about, credits, status, custom 404, Privacy Policy and Terms pages.
 - **Auth:** email/password registration and login, Google sign-in, role-aware redirects, persistent session, honest sign-out (a failed sign-out never claims success).
 - **AI Harvest Assistant:** the page is linked from the navbar and open to everyone to view; asking questions requires a signed-in buyer (anonymous visitors see a login prompt, operators/admins a buyer-only notice). Answers are Gemini-generated from public marketplace data.
 - **Buyer:** place pre-orders (whole-kilogram quantities), pay via SSLCommerz Sandbox, verified payment result pages (confirmed / failed / cancelled / duplicate / under review / refund required), order and payment history, **PDF invoice download** (Payment Success page, My Orders and Payment History; paid and refund-state orders only), profile.
 - **Operator:** add/edit/cancel/delete batches, image upload, **"Generate Description with AI"** on Add Batch (edit, regenerate, use or discard the draft; never auto-published), order and inventory overview, statistics (verification required).
 - **Admin:** operator verification, users, crops, read-only batches view, transactions (risk review, refund reconciliation, re-check pending payments), analytics charts. Admins cannot change batches; only the owning verified operator can.
+
+### Workflows
+- **Buyer:** browse and filter batches → open a batch → *Pre-order now* (whole kg, at least the batch’s minimum order; the total is shown before paying and must be between ৳10 and ৳500,000, the gateway’s limits) → pay on the SSLCommerz hosted page → success page with the transaction id → *My Orders* / *Payment History*. A failed or cancelled payment leaves the order payable and nothing is charged.
+- **Operator:** register → wait for admin verification → *Add Batch* (optionally draft the description with AI, then edit) → watch orders per batch → mark the batch dispatched, then delivered.
+- **Admin:** verify operators → manage users and crops → review all batches and transactions → release or refund risk-held payments → read the analytics.
+
+### Payment status (read this)
+The client opens the genuine SSLCommerz sandbox hosted checkout and shows only server-verified results. **Verified:** the full flow against the real sandbox with a local backend (14 of 14 checks, dedicated KrishiHaat sandbox store; details in the server README). **Known limitation on the live site:** starting a payment currently fails with the API’s “payment gateway could not be reached” error (`502`), because the SSLCommerz sandbox host does not answer connections from Vercel; the order stays saved and payable. **No successful production payment is claimed.** The cause on the provider side is unconfirmed.
 
 ## Architecture
 ```
@@ -57,7 +65,7 @@ Better Auth (in the backend) provides email/password registration and login; the
 ## Evaluator access
 The rubric asks for evaluator logins; **no password is stored in this repository.** The Admin, Verified Operator and Buyer accounts and passwords are listed in the submission form (and created with the backend's `scripts/create-evaluator-accounts.ts`, see the server README). They are ordinary accounts (no bypass); email/password sign-in works without Google. Pay with the SSLCommerz **Sandbox** test instruments only; no real money is involved.
 
-> Evaluator credentials: provided in the submission form (Admin / Operator / Buyer email and password).
+> Evaluator accounts: `evaluator.admin@krishihaat.example` (Admin), `evaluator.operator@krishihaat.example` (verified Operator), `evaluator.buyer@krishihaat.example` (Buyer). **Passwords: provided in the submission form** (deliberately not written in a repository that may be public; current as of the 2026-12-22 rotation).
 
 ## Known limits
 Sandbox payments only; AI and image upload depend on free-tier quotas and degrade honestly (no fabricated AI text) when unavailable.
