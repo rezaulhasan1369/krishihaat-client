@@ -9,7 +9,7 @@ export function LangToggle({ className }: { className?: string }) {
   const { lang, setLang } = useLang();
   const t = useT();
   const opt = (value: "en" | "bn", text: string, aria: string) => (
-    <button type="button" lang={value} aria-pressed={lang === value} aria-label={aria} onClick={() => setLang(value)}
+    <button type="button" lang={value} aria-pressed={lang === value} aria-label={`${text} – ${aria}`} onClick={() => setLang(value)}
       className={cn("h-8 min-w-9 rounded-full px-2.5 text-xs font-bold transition-colors", lang === value ? "bg-brand text-white" : "text-ink/80 hover:bg-sage-soft")}>
       {text}
     </button>

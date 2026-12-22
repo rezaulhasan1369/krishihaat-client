@@ -107,7 +107,7 @@ export function BuyerOrders() {
           <Button size="sm" variant="ghost" icon={<Pencil className="h-3.5 w-3.5" aria-hidden />} onClick={() => setReview(o)} aria-label={t("Edit your review of {title}", { title: o.batchTitle ?? o.batch?.title ?? "" })}>{t("Edit")}</Button>
           <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" aria-hidden />} onClick={() => setUnreview(o)} aria-label={t("Delete your review of {title}", { title: o.batchTitle ?? o.batch?.title ?? "" })}>{t("Delete")}</Button>
         </span></span>
-    ) : o.canReview ? <Button size="sm" variant="secondary" icon={<Star className="h-3.5 w-3.5" aria-hidden />} onClick={() => setReview(o)} aria-label={t("Rate {title}", { title: o.batchTitle ?? o.batch?.title ?? "" })}>{t("Rate & review")}</Button> : <span className="text-muted" aria-label={t("Reviews open after delivery and payment")}>—</span> },
+    ) : o.canReview ? <Button size="sm" variant="secondary" icon={<Star className="h-3.5 w-3.5" aria-hidden />} onClick={() => setReview(o)} aria-label={t("Rate & review: {title}", { title: o.batchTitle ?? o.batch?.title ?? "" })}>{t("Rate & review")}</Button> : <span className="text-muted" aria-label={t("Reviews open after delivery and payment")}>—</span> },
     { key: "act", header: "Actions", cell: (o) => {
       const payable = (o.status === "pending" || o.status === "failed") && o.paymentState === "unpaid";
       return payable ? (

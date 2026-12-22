@@ -218,7 +218,7 @@ export const b = {
   "Quantity": "পরিমাণ",
   "Quantity (kg)": "পরিমাণ (কেজি)",
   "Quick links": "দ্রুত লিংক",
-  "Rate {title}": "{title}-কে রেটিং দিন",
+  "Rate & review: {title}": "রেটিং ও রিভিউ: {title}",
   "Rate & review": "রেটিং ও রিভিউ",
   "Rate this harvest": "এই ফসলকে রেটিং দিন",
   "Rating distribution": "রেটিংয়ের বণ্টন",
