@@ -14,9 +14,10 @@ import { formatDate } from "@/lib/format";
 
 export default async function Home() {
   // The marketing page must still render when the API is briefly unavailable: degrade the live sections, never 500 the whole page.
-  const [latestR, soonestR] = await Promise.allSettled([latestOpenBatches(6), listBatches({ sort: "date-asc", perPage: 1 })]);
+  const [latestR, soonestR] = await Promise.allSettled([latestOpenBatches(6), listBatches({ sort: "date-asc", perPage: 50 })]);
   const latest = latestR.status === "fulfilled" ? latestR.value : [];
-  const next = soonestR.status === "fulfilled" ? soonestR.value.items[0] : undefined;
+  // "Next harvest" teaser: the soonest UPCOMING orderable harvest (the listing itself is a pure harvest-date sort and may start with closed lots).
+  const next = soonestR.status === "fulfilled" ? soonestR.value.items.find((b) => b.displayStatus === "open") : undefined;
   const unavailable = latestR.status === "rejected";
   return (
     <>
