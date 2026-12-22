@@ -11,7 +11,7 @@ const base =
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-forest text-white hover:bg-forest-deep shadow-sm",
   secondary: "border border-forest/30 bg-white text-forest hover:bg-sage-soft",
-  amber: "bg-amber text-forest-deep hover:bg-[#d89a55]",
+  amber: "bg-amber text-[#10291f] hover:bg-[#d89a55]",
   ghost: "text-forest hover:bg-sage-soft",
   danger: "bg-danger text-white hover:bg-[#8f1d14]",
   light: "bg-ivory text-forest-deep hover:bg-white",

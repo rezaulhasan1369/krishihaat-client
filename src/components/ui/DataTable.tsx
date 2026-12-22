@@ -12,7 +12,7 @@ export function DataTable<T>({ columns, rows, rowKey, caption, empty }: Props<T>
   const rest = columns.filter((c) => c !== primary);
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border border-line bg-white shadow-card md:block">
+      <div role="region" aria-label={`${caption} (scrollable table)`} tabIndex={0} className="hidden overflow-x-auto rounded-2xl border border-line bg-white shadow-card outline-none focus-visible:ring-2 focus-visible:ring-forest md:block">
         <table className="w-full min-w-[720px] border-collapse text-left text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-ivory">

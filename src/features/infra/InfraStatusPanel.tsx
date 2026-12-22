@@ -24,7 +24,7 @@ function Row({ name, state, detail, id }: { name: string; state: ProbeState; det
       <span className="flex items-center gap-2 text-sm">
         <span className={`inline-block h-2.5 w-2.5 rounded-full ${DOT[state]}`} aria-hidden />
         <span>{LABEL[state]}</span>
-        <span className="text-xs opacity-60">{detail}</span>
+        <span className="text-xs text-muted">{detail}</span>
       </span>
     </li>
   );
@@ -35,7 +35,7 @@ export function InfraStatusPanel() {
   const { api, db, checking, refresh } = useInfraStatus();
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-5 py-10">
-      <p className="text-sm opacity-60">Live infrastructure status</p>
+      <p className="text-sm text-muted">Live infrastructure status</p>
       <h1 className="text-h1 mt-1">KrishiHaat</h1>
       <p className="mt-1 text-sm opacity-70">Application version: {APP_VERSION}</p>
 
@@ -52,7 +52,7 @@ export function InfraStatusPanel() {
       >
         {checking ? "Checking..." : "Refresh status"}
       </button>
-      <p className="mt-4 break-all text-xs opacity-50">API endpoint: {API_BASE_URL || "same-origin proxy (/api)"}</p>
+      <p className="mt-4 break-all text-xs text-muted">API endpoint: {API_BASE_URL || "same-origin proxy (/api)"}</p>
     </main>
   );
 }

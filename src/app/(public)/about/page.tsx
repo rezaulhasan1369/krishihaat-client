@@ -32,7 +32,7 @@ export default function AboutPage() {
           <Reveal><SectionHeading eyebrow="Who it is for" title="Three roles, one marketplace" /></Reveal>
           <ul className="mt-10 grid gap-5 md:grid-cols-3">
             {roles.map(({ icon: Icon, title, text }, i) => (
-              <Reveal key={title} delay={i * 0.08}><li className="h-full rounded-2xl border border-line bg-ivory p-6"><span className="grid h-12 w-12 place-items-center rounded-xl bg-sage-soft text-forest"><Icon className="h-6 w-6" aria-hidden /></span><h2 className="text-h3 mt-4 text-forest-deep">{title}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{text}</p></li></Reveal>
+              <li key={title} className="h-full"><Reveal delay={i * 0.08} className="h-full"><div className="h-full rounded-2xl border border-line bg-ivory p-6"><span className="grid h-12 w-12 place-items-center rounded-xl bg-sage-soft text-forest"><Icon className="h-6 w-6" aria-hidden /></span><h2 className="text-h3 mt-4 text-forest-deep">{title}</h2><p className="mt-2 text-sm leading-relaxed text-muted">{text}</p></div></Reveal></li>
             ))}
           </ul>
         </div>
