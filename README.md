@@ -25,8 +25,7 @@ Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4, Motion, 
 - **Admin:** verify operators → manage users and crops → review all batches and transactions → release or refund risk-held payments → read the analytics.
 
 ### Payment status (read this)
-The client opens the genuine SSLCommerz sandbox hosted checkout and shows only server-verified results. **Verified:** the full flow against the real sandbox with a local backend (14 of 14 checks, dedicated KrishiHaat sandbox store; details in the server README). **Known limitation on the live site:** starting a payment currently fails with the API’s “payment gateway could not be reached” error (`502`), because the SSLCommerz sandbox host does not answer connections from Vercel; the order stays saved and payable. **No successful production payment is claimed.** The cause on the provider side is unconfirmed.
-
+The client opens the genuine SSLCommerz sandbox hosted checkout and shows only server-verified results. **Verified:** the full flow against the real sandbox with a local backend (14 of 14 checks, dedicated KrishiHaat sandbox store), **and one controlled end-to-end sandbox payment on the live site on 2026-12-22** (hosted checkout opened, official test card, validated callback, order confirmed/paid, invoice PDF; cancel, failure and forged-callback cases left orders unpaid). Details are in the server README. **Caveat:** until about 04:11 UTC on that day, every attempt from Vercel failed because the sandbox host did not answer connections; the cause of that earlier failure and of its later recovery is not established, so a payment attempt can still show the API’s “payment gateway could not be reached” error (`502`) — the order then stays saved and payable. All payments are sandbox test transactions; no real money is involved.
 ## Architecture
 ```
 src/
