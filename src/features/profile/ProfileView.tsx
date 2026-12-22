@@ -15,9 +15,12 @@ import { updateMe } from "@/lib/data";
 import { DISTRICTS } from "@/lib/districts";
 import { ApiError } from "@/lib/http";
 import { roleLabel } from "@/lib/nav";
+import { useT, useTl } from "@/providers/PrefsProvider";
 import type { AppUser } from "@/types/domain";
 
 function ProfileForm({ user }: { user: AppUser }) {
+  const t = useT();
+  const tl = useTl();
   const { setUser } = useSession();
   const initial = { name: user.name, phone: user.phone, district: user.district, address: user.address, farmName: user.farmName ?? "" };
   const [base, setBase] = useState({ ...initial, photo: user.photo ?? "" });
@@ -34,12 +37,12 @@ function ProfileForm({ user }: { user: AppUser }) {
     e.preventDefault();
     if (busy) return;
     const err: Record<string, string> = {};
-    if (v.name.trim().length < 2) err.name = "Enter your name.";
-    if (!/^01[3-9][\d-]{8,10}$/.test(v.phone.replace(/\s/g, ""))) err.phone = "Enter a valid Bangladeshi mobile number.";
-    if (!v.district) err.district = "Select your district.";
-    if (user.role === "operator" && v.farmName.trim().length < 2) err.farmName = "Farm name is required.";
+    if (v.name.trim().length < 2) err.name = t("Enter your name.");
+    if (!/^01[3-9][\d-]{8,10}$/.test(v.phone.replace(/\s/g, ""))) err.phone = t("Enter a valid Bangladeshi mobile number.");
+    if (!v.district) err.district = t("Select your district.");
+    if (user.role === "operator" && v.farmName.trim().length < 2) err.farmName = t("Farm name is required.");
     setErrors(err);
-    if (Object.keys(err).length) return toast.error("Please fix the highlighted fields.");
+    if (Object.keys(err).length) return toast.error(t("Please fix the highlighted fields."));
     const patch: Parameters<typeof updateMe>[0] = { name: v.name.trim(), phone: v.phone.replace(/\s/g, ""), district: v.district, address: v.address.trim() };
     if (user.role === "operator") patch.farmName = v.farmName.trim();
     if (photo && photo !== basePhoto) patch.image = photo;
@@ -50,10 +53,10 @@ function ProfileForm({ user }: { user: AppUser }) {
       setBase({ name: saved.name, phone: saved.phone, district: saved.district, address: saved.address, farmName: saved.farmName ?? "", photo: saved.photo ?? "" });
       setV({ name: saved.name, phone: saved.phone, district: saved.district, address: saved.address, farmName: saved.farmName ?? "" });
       setPhoto(saved.photo ?? "");
-      toast.success("Profile saved.");
+      toast.success(t("Profile saved."));
     } catch (ex) {
       if (ex instanceof ApiError && Object.keys(ex.fieldErrors).length) setErrors(ex.fieldErrors);
-      toast.error(ex instanceof ApiError ? ex.message : "Could not save your profile. Please try again.");
+      toast.error(ex instanceof ApiError ? tl(ex.message) : t("Could not save your profile. Please try again."));
     } finally { setBusy(false); }
   };
 
@@ -64,22 +67,22 @@ function ProfileForm({ user }: { user: AppUser }) {
           <Avatar name={v.name || user.name} photo={photo} className="h-20 w-20 shrink-0 text-xl" />
           <div className="min-w-0 flex-1">
             <p className="text-h3">{v.name || user.name}</p>
-            <div className="mt-1 flex flex-wrap items-center gap-2"><Badge tone="amber">{roleLabel[user.role]}</Badge><span className="text-sm text-muted">{user.email}</span></div>
-            <div className="mt-3 max-w-sm"><ImageUpload label="Profile photo" kind="profile" value={photo} onChange={setPhoto} error={errors.image} /></div>
+            <div className="mt-1 flex flex-wrap items-center gap-2"><Badge tone="amber">{tl(roleLabel[user.role])}</Badge><span className="text-sm text-muted">{user.email}</span></div>
+            <div className="mt-3 max-w-sm"><ImageUpload label={t("Profile photo")} kind="profile" value={photo} onChange={setPhoto} error={errors.image} /></div>
           </div>
         </div>
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <TextInput label="Name" value={v.name} onChange={set("name")} error={errors.name} required autoComplete="name" />
-          <TextInput label="Email" value={user.email} readOnly hint="Email cannot be changed here." />
-          <TextInput label="Role" value={roleLabel[user.role]} readOnly />
-          <TextInput label="Phone" type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} required autoComplete="tel" />
-          <SelectInput label="District" value={v.district} onChange={set("district")} error={errors.district} required>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</SelectInput>
-          {user.role === "operator" && <TextInput label="Farm Name" value={v.farmName} onChange={set("farmName")} error={errors.farmName} required />}
-          <TextArea label="Address" wrapperClassName="sm:col-span-2" value={v.address} onChange={set("address")} error={errors.address} rows={3} />
+          <TextInput label={t("Name")} value={v.name} onChange={set("name")} error={errors.name} required autoComplete="name" />
+          <TextInput label={t("Email")} value={user.email} readOnly hint={t("Email cannot be changed here.")} />
+          <TextInput label={t("Role")} value={tl(roleLabel[user.role])} readOnly />
+          <TextInput label={t("Phone")} type="tel" value={v.phone} onChange={set("phone")} error={errors.phone} required autoComplete="tel" />
+          <SelectInput label={t("District")} value={v.district} onChange={set("district")} error={errors.district} required>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</SelectInput>
+          {user.role === "operator" && <TextInput label={t("Farm Name")} value={v.farmName} onChange={set("farmName")} error={errors.farmName} required />}
+          <TextArea label={t("Address")} wrapperClassName="sm:col-span-2" value={v.address} onChange={set("address")} error={errors.address} rows={3} />
         </div>
         <div className="mt-8 flex flex-col-reverse items-stretch gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <p role="status" className="text-sm font-semibold">{dirty ? <span className="text-warning">● Unsaved changes</span> : <span className="text-muted">All changes saved</span>}</p>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row"><Button type="button" variant="secondary" disabled={!dirty || busy} icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={reset}>Cancel changes</Button><Button type="submit" disabled={!dirty} loading={busy}>Save Changes</Button></div>
+          <p role="status" className="text-sm font-semibold">{dirty ? <span className="text-warning">● {t("Unsaved changes")}</span> : <span className="text-muted">{t("All changes saved")}</span>}</p>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row"><Button type="button" variant="secondary" disabled={!dirty || busy} icon={<RotateCcw className="h-4 w-4" aria-hidden />} onClick={reset}>{t("Cancel changes")}</Button><Button type="submit" disabled={!dirty} loading={busy}>{t("Save Changes")}</Button></div>
         </div>
       </Card>
     </form>

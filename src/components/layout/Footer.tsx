@@ -1,8 +1,11 @@
+"use client";
+
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
 import { contact, socials, xIsPlaceholder, type SocialKey } from "@/lib/contact";
 import { publicLinks } from "@/lib/nav";
+import { useT, useTl } from "@/providers/PrefsProvider";
 
 const categories = ["Fruit", "Vegetable", "Rice & Grain", "Fish", "Honey & Dairy", "Spice"];
 
@@ -17,62 +20,70 @@ const GLYPH: Record<SocialKey, string> = {
 };
 
 /** A real outbound link to a profile the owner configured (see lib/contact.ts). Nothing is rendered for an unconfigured network. */
-const Social = ({ id, label, href }: { id: SocialKey; label: string; href: string }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`KrishiHaat on ${label} (opens in a new tab)`} title={label} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-ivory/85 transition-colors hover:border-white/60 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+function Social({ id, label, href }: { id: SocialKey; label: string; href: string }) {
+  const t = useT();
+  return (
+  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={t("KrishiHaat on {name} (opens in a new tab)", { name: label })} title={label} className="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-ivory/85 transition-colors hover:border-white/60 hover:bg-surface/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden><path d={GLYPH[id]} /></svg>
   </a>
-);
+  );
+}
 
 /** The X mark for an academic demo without an X account: visible (spec), clearly not a link, announced honestly to assistive technology. */
-const XPlaceholder = () => (
-  <span role="img" aria-label="X: demo placeholder, this academic project has no X account" title="X — demo placeholder (no account)" className="grid h-10 w-10 cursor-not-allowed place-items-center rounded-full border border-dashed border-white/30 text-ivory/60">
+function XPlaceholder() {
+  const t = useT();
+  return (
+  <span role="img" aria-label={t("X: demo placeholder, this academic project has no X account")} title={t("X — demo placeholder (no account)")} className="grid h-10 w-10 cursor-not-allowed place-items-center rounded-full border border-dashed border-white/30 text-ivory/60">
     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden><path d={GLYPH.x} /></svg>
   </span>
-);
+  );
+}
 
 export function Footer() {
+  const t = useT();
+  const tl = useTl();
   return (
-    <footer className="mt-24 bg-forest-deep text-ivory/90">
+    <footer className="mt-24 bg-brand-deep text-ivory/90">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
           <Logo dark />
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory/75">Rooted in trust. Grown for you. KrishiHaat connects verified farmer groups with buyers who want seasonal harvests, pre-ordered by the kilo.</p>
-          <ul className="mt-5 flex flex-wrap gap-2.5" aria-label="Social links">
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory/75">{t("Rooted in trust. Grown for you. KrishiHaat connects verified farmer groups with buyers who want seasonal harvests, pre-ordered by the kilo.")}</p>
+          <ul className="mt-5 flex flex-wrap gap-2.5" aria-label={t("Social links")}>
             {xIsPlaceholder && <li><XPlaceholder /></li>}
             {socials.map((x) => <li key={x.href}><Social id={x.key} label={x.label} href={x.href} /></li>)}
           </ul>
         </div>
-        <nav aria-label="Footer quick links">
-          <h2 className="text-eyebrow text-[#E2B27A]">Quick links</h2>
+        <nav aria-label={t("Footer quick links")}>
+          <h2 className="text-eyebrow text-[#E2B27A]">{t("Quick links")}</h2>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {publicLinks.map((l) => <li key={l.href}><Link href={l.href} className="hover:text-white hover:underline">{l.label}</Link></li>)}
-            <li><Link href="/register" className="hover:text-white hover:underline">Sell your harvest</Link></li>
-            <li><Link href="/status" className="hover:text-white hover:underline">System status</Link></li>
+            {publicLinks.map((l) => <li key={l.href}><Link href={l.href} className="hover:text-white hover:underline">{t(l.label)}</Link></li>)}
+            <li><Link href="/register" className="hover:text-white hover:underline">{t("Sell your harvest")}</Link></li>
+            <li><Link href="/status" className="hover:text-white hover:underline">{t("System status")}</Link></li>
           </ul>
         </nav>
-        <nav aria-label="Crop categories">
-          <h2 className="text-eyebrow text-[#E2B27A]">Crop categories</h2>
+        <nav aria-label={t("Crop categories")}>
+          <h2 className="text-eyebrow text-[#E2B27A]">{t("Crop categories")}</h2>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {categories.map((c) => <li key={c}><Link href={`/batches?category=${encodeURIComponent(c)}`} className="hover:text-white hover:underline">{c}</Link></li>)}
+            {categories.map((c) => <li key={c}><Link href={`/batches?category=${encodeURIComponent(c)}`} className="hover:text-white hover:underline">{tl(c)}</Link></li>)}
           </ul>
         </nav>
         <div>
-          <h2 className="text-eyebrow text-[#E2B27A]">Contact</h2>
+          <h2 className="text-eyebrow text-[#E2B27A]">{t("Contact")}</h2>
           <ul className="mt-4 space-y-3 text-sm">
             <li className="flex gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><a href={`mailto:${contact.email}`} className="break-all hover:text-white hover:underline">{contact.email}</a></li>
-            <li className="flex gap-2.5"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{contact.phoneHref ? <a href={contact.phoneHref} className="hover:text-white hover:underline">{contact.phone}</a> : <span>{contact.phone}</span>}</li>
-            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><address className="not-italic">{contact.address}</address></li>
-            {contact.illustrative && <li className="text-xs leading-relaxed text-ivory/65">Illustrative project details for this academic demo (masked phone, example e-mail and address, placeholder X mark) — not a real business contact or support line.</li>}
+            <li className="flex gap-2.5"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{contact.phoneHref ? <a href={contact.phoneHref} className="hover:text-white hover:underline">{contact.phone}</a> : <span>{t("+880 1XXX-XXXXXX (masked demo number)")}</span>}</li>
+            <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><address className="not-italic">{contact.illustrative ? t("Bangladesh — illustrative project location") : contact.address}</address></li>
+            {contact.illustrative && <li className="text-xs leading-relaxed text-ivory/65">{t("Illustrative project details for this academic demo (masked phone, example e-mail and address, placeholder X mark) — not a real business contact or support line.")}</li>}
           </ul>
         </div>
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col items-start justify-between gap-2 py-5 text-xs text-ivory/65 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} KrishiHaat. Academic project – Programming Hero Assignment 10.</p>
-          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label="Legal and credits">
-            <li><Link href="/privacy" className="underline hover:text-white">Privacy Policy</Link></li>
-            <li><Link href="/terms" className="underline hover:text-white">Terms of Use</Link></li>
-            <li>Photography from Wikimedia Commons – <Link href="/credits" className="underline hover:text-white">image credits</Link></li>
+          <p>© {new Date().getFullYear()} KrishiHaat. {t("Academic project – Programming Hero Assignment 10.")}</p>
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1" aria-label={t("Legal and credits")}>
+            <li><Link href="/privacy" className="underline hover:text-white">{t("Privacy Policy")}</Link></li>
+            <li><Link href="/terms" className="underline hover:text-white">{t("Terms of Use")}</Link></li>
+            <li>{t("Photography from Wikimedia Commons –")} <Link href="/credits" className="underline hover:text-white">{t("image credits")}</Link></li>
           </ul>
         </div>
       </div>

@@ -1,25 +1,29 @@
+"use client";
+
 import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
+import { useTl } from "@/providers/PrefsProvider";
 
 const control =
-  "w-full rounded-xl border border-line bg-white px-4 text-[0.95rem] text-ink placeholder:text-muted/70 transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25 disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted read-only:bg-neutral-soft read-only:text-muted aria-[invalid=true]:border-danger";
+  "w-full rounded-xl border border-line bg-surface px-4 text-[0.95rem] text-ink placeholder:text-muted/70 transition-colors focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/25 disabled:cursor-not-allowed disabled:bg-neutral-soft disabled:text-muted read-only:bg-neutral-soft read-only:text-muted aria-[invalid=true]:border-danger";
 
 interface FieldProps { label: string; error?: string; hint?: string; required?: boolean; className?: string; children: (a: { id: string; describedBy?: string; invalid: boolean }) => ReactNode }
 
 /** Label + control + hint/error wiring (aria-describedby, aria-invalid). */
 export function Field({ label, error, hint, required, className, children }: FieldProps) {
+  const tl = useTl();
   const id = useId();
   const msgId = `${id}-msg`;
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-semibold text-ink">
-        {label}
+        {tl(label)}
         {required && <span className="ml-0.5 text-danger" aria-hidden>*</span>}
       </label>
       {children({ id, describedBy: error || hint ? msgId : undefined, invalid: !!error })}
       {(error || hint) && (
         <p id={msgId} role={error ? "alert" : undefined} className={cn("text-meta", error ? "font-medium text-danger" : "text-muted")}>
-          {error || hint}
+          {tl((error || hint) as string)}
         </p>
       )}
     </div>

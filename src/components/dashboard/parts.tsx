@@ -1,11 +1,15 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useTl } from "@/providers/PrefsProvider";
 
 export function DashboardHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  const tl = useTl();
   return (
     <div className="mb-6 flex flex-col justify-between gap-4 sm:mb-8 sm:flex-row sm:items-end">
-      <div><h1 className="text-h1 !text-[clamp(1.6rem,3vw,2.25rem)] text-forest-deep">{title}</h1>{description && <p className="mt-1.5 max-w-2xl text-sm text-muted">{description}</p>}</div>
+      <div><h1 className="text-h1 !text-[clamp(1.6rem,3vw,2.25rem)] text-forest-deep">{tl(title)}</h1>{description && <p className="mt-1.5 max-w-2xl text-sm text-muted">{tl(description)}</p>}</div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
   );

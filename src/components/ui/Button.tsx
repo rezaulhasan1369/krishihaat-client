@@ -9,12 +9,12 @@ export type ButtonSize = "sm" | "md" | "lg" | "icon";
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold whitespace-nowrap transition-[background-color,box-shadow,transform,color] duration-200 active:scale-[0.98] disabled:pointer-events-none disabled:bg-neutral-soft disabled:text-disabled disabled:shadow-none aria-disabled:pointer-events-none aria-disabled:opacity-60";
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-forest text-white hover:bg-forest-deep shadow-sm",
-  secondary: "border border-forest/30 bg-white text-forest hover:bg-sage-soft",
+  primary: "bg-brand text-white hover:bg-brand-deep shadow-sm",
+  secondary: "border border-forest/30 bg-surface text-forest hover:bg-sage-soft",
   amber: "bg-amber text-[#10291f] hover:bg-[#d89a55]",
   ghost: "text-forest hover:bg-sage-soft",
-  danger: "bg-danger text-white hover:bg-[#8f1d14]",
-  light: "bg-ivory text-forest-deep hover:bg-white",
+  danger: "bg-danger-solid text-white hover:bg-danger-solid-hover",
+  light: "bg-canvas text-forest-deep hover:bg-surface",
 };
 const sizes: Record<ButtonSize, string> = {
   sm: "h-9 px-4 text-sm",

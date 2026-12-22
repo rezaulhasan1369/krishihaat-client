@@ -72,7 +72,18 @@ export interface Batch {
   /** Computed by the API (authoritative): remaining inventory and the derived display status. */
   availableKg?: number;
   displayStatus?: BatchDisplayStatus;
+  /** The operator's own district (G-09), separate from the batch's district. */
+  operatorDistrict?: string;
+  /** Average of the buyer ratings for this operator's farm (null until the first review). */
+  farmRating?: FarmRating | null;
 }
+
+export interface FarmRating { average: number; count: number }
+
+/** A buyer review on a delivered and paid order. The reviewer is shown as "First L." only. */
+export interface Review { rating: number; comment: string; createdAt: string; updatedAt: string }
+export interface PublicReview extends Review { reviewer: string }
+export interface ReviewSummary { average: number; count: number; distribution: Record<string, number> }
 
 export interface Order {
   id: string;
@@ -90,6 +101,9 @@ export interface Order {
   status: OrderStatus;
   paymentState: PaymentState;
   createdAt: string;
+  review?: Review;
+  /** True when the order is delivered and paid and has no review yet. */
+  canReview?: boolean;
 }
 
 export interface Payment {

@@ -4,7 +4,8 @@
  */
 import { API_BASE_URL } from "@/lib/config";
 import { ApiError, apiUrl, authHeader, clearJwt, ensureJwt, request } from "@/lib/http";
-import type { AppUser, Batch, BatchStatus, Crop, CropCategory, Order, OrderStatus, Payment, ResultState, Role } from "@/types/domain";
+import type { AppUser, Batch, BatchStatus, Crop, CropCategory, Order, OrderStatus, Payment, PublicReview, Review, ResultState, ReviewSummary, Role } from "@/types/domain";
+import type { Lang } from "@/lib/i18n/core";
 
 export type BatchSort = "price-asc" | "price-desc" | "date-asc";
 export interface BatchQuery { q?: string; category?: string; district?: string; sort?: BatchSort; page?: number; perPage?: number }
@@ -71,10 +72,17 @@ export const reconcilePendingPayments = () => request<{ examined: number; change
 
 /* ----------------------------- AI assistant / uploads ------------------------- */
 export interface AssistantReply { reply: string | null; aiGenerated: boolean; model: string | null; batches: Batch[]; notice: string; error?: { code: string; message: string } }
-export const askAssistant = (message: string, history: { role: "user" | "assistant"; text: string }[], signal?: S) => request<AssistantReply>("/assistant/chat", { method: "POST", body: { message, history }, signal, timeoutMs: 30_000 });
+export const askAssistant = (message: string, history: { role: "user" | "assistant"; text: string }[], lang: Lang, signal?: S) => request<AssistantReply>("/assistant/chat", { method: "POST", body: { message, history, lang }, signal, timeoutMs: 30_000 });
+
+/* ------------------------------ ratings & reviews ------------------------------ */
+export interface BatchReviews { summary: ReviewSummary; items: PublicReview[]; total: number; page: number; pageCount: number; perPage: number }
+export const listBatchReviews = (batchId: string, q: { page?: number; perPage?: number } = {}, signal?: S) => request<BatchReviews>(`/batches/${encodeURIComponent(batchId)}/reviews`, { query: q, signal });
+export const submitReview = (orderId: string, b: { rating: number; comment: string }) => request<Review>(`/orders/${orderId}/review`, { method: "POST", body: b });
+export const editReview = (orderId: string, b: { rating: number; comment: string }) => request<Review>(`/orders/${orderId}/review`, { method: "PUT", body: b });
+export const removeReview = (orderId: string) => request<{ deleted: boolean }>(`/orders/${orderId}/review`, { method: "DELETE" });
 
 /* ----------------------------- AI description generator / invoices ------------ */
-export interface DescriptionRequest { cropId: string; district: string; harvestDate?: string; season?: string; quality: string; keywords?: string[] }
+export interface DescriptionRequest { cropId: string; district: string; harvestDate?: string; season?: string; quality: string; keywords?: string[]; lang?: Lang }
 export interface DescriptionDraft { description: string; aiGenerated: true; model: string; notice: string }
 /** Operator-only. Returns an editable draft; nothing is stored or published by this call. */
 export const generateBatchDescription = (b: DescriptionRequest, signal?: S) => request<DescriptionDraft>("/ai/batch-description", { method: "POST", body: b, signal, timeoutMs: 30_000 });

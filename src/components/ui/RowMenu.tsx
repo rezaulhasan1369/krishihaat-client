@@ -4,11 +4,13 @@ import { MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useTl } from "@/providers/PrefsProvider";
 
 export interface MenuItem { label: string; icon?: ReactNode; onSelect?: () => void; href?: string; danger?: boolean; disabled?: boolean }
 
 /** Row-action dropdown. Positioned with `fixed` so it is never clipped by scrolling table wrappers. */
 export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) {
+  const tl = useTl();
   const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -44,15 +46,15 @@ export function RowMenu({ label, items }: { label: string; items: MenuItem[] }) 
 
   return (
     <>
-      <button ref={btn} onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={label} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-sage-soft hover:text-ink">
+      <button ref={btn} onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={tl(label)} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-sage-soft hover:text-ink">
         <MoreHorizontal className="h-5 w-5" aria-hidden />
       </button>
       {open && (
-        <div ref={menu} role="menu" aria-label={label} style={{ top: pos.top, right: pos.right }} className="kh-pop fixed z-50 min-w-52 rounded-xl border border-line bg-white p-1.5 shadow-2xl">
+        <div ref={menu} role="menu" aria-label={tl(label)} style={{ top: pos.top, right: pos.right }} className="kh-pop fixed z-50 min-w-52 rounded-xl border border-line bg-surface p-1.5 shadow-2xl">
           {items.map((it) => it.href ? (
-            <Link key={it.label} role="menuitem" href={it.href} className={cls(it)} onClick={() => setPos(null)}>{it.icon}{it.label}</Link>
+            <Link key={it.label} role="menuitem" href={it.href} className={cls(it)} onClick={() => setPos(null)}>{it.icon}{tl(it.label)}</Link>
           ) : (
-            <button key={it.label} role="menuitem" aria-disabled={it.disabled} tabIndex={-1} className={cls(it)} onClick={() => { if (it.disabled) return; setPos(null); it.onSelect?.(); }}>{it.icon}{it.label}</button>
+            <button key={it.label} role="menuitem" aria-disabled={it.disabled} tabIndex={-1} className={cls(it)} onClick={() => { if (it.disabled) return; setPos(null); it.onSelect?.(); }}>{it.icon}{tl(it.label)}</button>
           ))}
         </div>
       )}

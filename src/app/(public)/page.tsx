@@ -10,7 +10,6 @@ import { LatestHarvests } from "@/features/home/LatestHarvests";
 import { OperatorCta } from "@/features/home/OperatorCta";
 import { TrustStrip } from "@/features/home/TrustStrip";
 import { latestOpenBatches, listBatches } from "@/lib/data";
-import { formatDate } from "@/lib/format";
 
 export default async function Home() {
   // The marketing page must still render when the API is briefly unavailable: degrade the live sections, never 500 the whole page.
@@ -21,7 +20,7 @@ export default async function Home() {
   const unavailable = latestR.status === "rejected";
   return (
     <>
-      <Hero nextHarvest={next && { title: next.title, when: `${formatDate(next.harvestDate)} · ${next.district}` }} />
+      <Hero nextHarvest={next && { title: next.title, harvestDate: next.harvestDate, district: next.district }} />
       <TrustStrip />
       <LatestHarvests batches={latest} unavailable={unavailable} />
       <HowItWorks />

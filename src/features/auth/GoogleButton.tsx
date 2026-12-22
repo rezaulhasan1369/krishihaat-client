@@ -5,20 +5,22 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { startGoogle } from "@/lib/data";
 import { safeNext } from "@/lib/safe-redirect";
+import { useT } from "@/providers/PrefsProvider";
 
 /** Real Google OAuth via Better Auth. The browser leaves for Google; Better Auth handles the callback and sets the session cookie. */
 export function GoogleButton({ label, next }: { label: string; next?: string | null }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
     try {
       const r = await startGoogle(safeNext(next, "/dashboard"));
-      if (!r.url) throw new Error("Google sign-in did not return a redirect.");
+      if (!r.url) throw new Error("redirect");
       window.location.assign(r.url);
     } catch (e) {
       setBusy(false);
       const m = e instanceof Error ? e.message : "";
-      toast.error(/provider|not found|404/i.test(m) ? "Google sign-in is not enabled on this deployment yet." : "Could not start Google sign-in. Please try again.");
+      toast.error(/provider|not found|404/i.test(m) ? t("Google sign-in is not enabled on this deployment yet.") : t("Could not start Google sign-in. Please try again."));
     }
   };
   return (
