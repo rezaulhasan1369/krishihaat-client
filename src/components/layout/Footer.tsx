@@ -1,7 +1,7 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/brand/Logo";
-import { contact, socials, type SocialKey } from "@/lib/contact";
+import { contact, socials, xIsPlaceholder, type SocialKey } from "@/lib/contact";
 import { publicLinks } from "@/lib/nav";
 
 const categories = ["Fruit", "Vegetable", "Rice & Grain", "Fish", "Honey & Dairy", "Spice"];
@@ -23,6 +23,13 @@ const Social = ({ id, label, href }: { id: SocialKey; label: string; href: strin
   </a>
 );
 
+/** The X mark for an academic demo without an X account: visible (spec), clearly not a link, announced honestly to assistive technology. */
+const XPlaceholder = () => (
+  <span role="img" aria-label="X: demo placeholder, this academic project has no X account" title="X — demo placeholder (no account)" className="grid h-10 w-10 cursor-not-allowed place-items-center rounded-full border border-dashed border-white/30 text-ivory/60">
+    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden><path d={GLYPH.x} /></svg>
+  </span>
+);
+
 export function Footer() {
   return (
     <footer className="mt-24 bg-forest-deep text-ivory/90">
@@ -31,6 +38,7 @@ export function Footer() {
           <Logo dark />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory/75">Rooted in trust. Grown for you. KrishiHaat connects verified farmer groups with buyers who want seasonal harvests, pre-ordered by the kilo.</p>
           <ul className="mt-5 flex flex-wrap gap-2.5" aria-label="Social links">
+            {xIsPlaceholder && <li><XPlaceholder /></li>}
             {socials.map((x) => <li key={x.href}><Social id={x.key} label={x.label} href={x.href} /></li>)}
           </ul>
         </div>
@@ -54,7 +62,7 @@ export function Footer() {
             <li className="flex gap-2.5"><Mail className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><a href={`mailto:${contact.email}`} className="break-all hover:text-white hover:underline">{contact.email}</a></li>
             <li className="flex gap-2.5"><Phone className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />{contact.phoneHref ? <a href={contact.phoneHref} className="hover:text-white hover:underline">{contact.phone}</a> : <span>{contact.phone}</span>}</li>
             <li className="flex gap-2.5"><MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><address className="not-italic">{contact.address}</address></li>
-            {contact.illustrative && <li className="text-xs leading-relaxed text-ivory/65">Illustrative project details for this academic demo — not a real business address or support line.</li>}
+            {contact.illustrative && <li className="text-xs leading-relaxed text-ivory/65">Illustrative project details for this academic demo (masked phone, example e-mail and address, placeholder X mark) — not a real business contact or support line.</li>}
           </ul>
         </div>
       </div>
